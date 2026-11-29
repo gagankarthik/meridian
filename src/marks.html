@@ -2,43 +2,46 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:">
-<title>Riffle more bookmarks</title>
+<title>Meridian more bookmarks</title>
 <style>
-:root { --bar: #fff; --ink: #14212b; --muted: #46555f; --hover: #d7e6ec; color-scheme: light; }
-:root.dark { --bar: #262b2f; --ink: #edf1f4; --muted: #c3ccd2; --hover: #3a4a52; color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
-body { padding: 8px 0; overflow-y: auto; }
-button { display: flex; align-items: center; gap: 8px; width: 100%; height: 32px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-button:hover, button:focus { background: var(--hover); outline: none; }
+/* Heights are set in main.rs from 32px rows plus 16px padding: MARK_MENU (6 rows) and marks_more (count × 32 + 16, scrolls past 416). */
+html, body { height: 100%; background: var(--ds-elevation-surface-overlay); user-select: none; }
+body { padding: var(--ds-space-100) 0; overflow-y: auto; }
+button { display: flex; align-items: center; gap: var(--ds-space-100); width: 100%; height: 32px; padding: 0 var(--ds-space-150); border: 0; background: var(--ds-color-background-neutral-subtle); text-align: left; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover, button:focus { background: var(--ds-color-background-neutral-subtle-hovered); }
+button:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+button:focus-visible { outline-offset: -2px; }
+button.danger { color: var(--ds-color-text-danger); }
 button span { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-svg, img { flex: none; width: 16px; height: 16px; }
-svg { fill: none; stroke: var(--muted); stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
+svg.i { color: var(--ds-color-icon-subtle); }
+img { flex: none; width: 16px; height: 16px; }
 </style>
+<!--ICONS-->
 <div id="items" role="menu" aria-label="More bookmarks"></div>
 <script>
 const send = (cmd, extra) => window.ipc.postMessage(JSON.stringify({cmd, ...extra}));
-const GLOBE = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M3 12h18M12 3a14 14 0 0 1 0 18M12 3a14 14 0 0 0 0 18"/></svg>';
+const GLOBE = '<svg class="i" aria-hidden="true"><use href="#i-globe"></use></svg>';
 function render(state) {
   document.documentElement.classList.toggle('dark', state.theme === 'dark' || state.private || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
+  const items = document.getElementById('items');
   if (state.actions) {
-    document.getElementById('items').replaceChildren(...[['Open', 'open'], ['Open in new tab', 'tab'], ['Open in new window', 'window'], ['Edit in Bookmarks', 'edit'], ['Delete', 'delete'], ['Hide bookmarks bar', 'hide']].map(([label, value]) => {
+    items.setAttribute('aria-label', 'Bookmark');
+    items.replaceChildren(...[['Open', 'open'], ['Open in new tab', 'tab'], ['Open in new window', 'window'], ['Edit in Bookmarks', 'edit'], ['Delete bookmark', 'delete'], ['Hide bookmarks bar', 'hide']].map(([label, value]) => {
       const b = document.createElement('button');
       b.setAttribute('role', 'menuitem');
       b.textContent = label;
+      if (value === 'delete') b.className = 'danger';
       b.onclick = () => send('mark_action', {value});
       return b;
     }));
     document.querySelector('button').focus();
     return;
   }
-  document.getElementById('items').replaceChildren(...state.marks.map(m => {
+  items.replaceChildren(...state.marks.map(m => {
     const b = document.createElement('button');
     b.setAttribute('role', 'menuitem');
     b.title = m.title + '\n' + m.url;
-    b.innerHTML = GLOBE;
+    b.innerHTML = GLOBE; // a constant; the bookmark's own text goes in through textContent below
     try {
       const img = new Image();
       img.alt = '';
@@ -58,8 +61,9 @@ function render(state) {
 addEventListener('keydown', e => {
   if (e.key === 'Escape') return send('marks_close');
   const all = [...document.querySelectorAll('button')], at = all.indexOf(document.activeElement);
-  if (e.key === 'ArrowDown') { e.preventDefault(); all[(at + 1) % all.length].focus(); }
-  if (e.key === 'ArrowUp') { e.preventDefault(); all[(at + all.length - 1) % all.length].focus(); }
+  if (!all.length) return;
+  const to = {ArrowDown: (at + 1) % all.length, ArrowUp: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1}[e.key];
+  if (to !== undefined) { e.preventDefault(); all[to].focus(); }
 });
 addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) send('marks_close'); }, 100));
 send('marks_ready');

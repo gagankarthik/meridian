@@ -1,0 +1,449 @@
+/* Meridian design tokens, from the ui-foundations skill, with values from Atlassian Design System tokens (@atlaskit/tokens 20.15.0). Injected into every built-in page with icons.html (<!--ICONS-->).
+   Brand colors derive from --accent (Settings > Accent colour). Theme: the page adds class "dark" to <html>.
+   Naming: token `color.background.brand.bold` -> `--ds-color-background-brand-bold`.
+   Themes nest: put data-theme="dark" on any element (a sidebar) to theme just that subtree. */
+
+:root {
+  --accent: #1868DB;  /* brand blue (palette: blue #1868DB, purple #AF59E1, saffron #FCA700, lime #6A9A23, black, white); pages overwrite it with the accent chosen in Settings */
+  /* ---------- BRAND LAYER: fonts (brand colors are at the top of each theme block below) ---------- */
+  --ds-font-family-sans: "Segoe UI Variable Text", "Segoe UI", system-ui, -apple-system, "Segoe UI", Roboto, "Helvetica Neue", Arial, sans-serif;
+  --ds-font-family-heading: "Segoe UI Variable Display", "Segoe UI", system-ui, -apple-system, Roboto, "Helvetica Neue", Arial, sans-serif;  /* Windows 11's display cut for large type; Atlassian falls back to Segoe UI on Windows too */
+  --ds-font-family-mono: ui-monospace, "SFMono-Regular", "Cascadia Code", Menlo, Consolas, monospace;
+
+  /* ---------- ILLUSTRATION: the brand palette, for decorative shapes only (never text, icons or meaning) ---------- */
+  --ds-color-illustration-blue: #1868DB;
+  --ds-color-illustration-purple: #AF59E1;
+  --ds-color-illustration-saffron: #FCA700;
+  --ds-color-illustration-lime: #6A9A23;
+
+  /* ---------- SPACE (8px base) ---------- */
+  --ds-space-0: 0rem;
+  --ds-space-025: 0.125rem;  /* 2 */
+  --ds-space-050: 0.25rem;   /* 4 */
+  --ds-space-075: 0.375rem;  /* 6 */
+  --ds-space-100: 0.5rem;    /* 8 */
+  --ds-space-150: 0.75rem;   /* 12 */
+  --ds-space-200: 1rem;      /* 16 */
+  --ds-space-250: 1.25rem;   /* 20 */
+  --ds-space-300: 1.5rem;    /* 24 */
+  --ds-space-400: 2rem;      /* 32 */
+  --ds-space-500: 2.5rem;    /* 40 */
+  --ds-space-600: 3rem;      /* 48 */
+  --ds-space-800: 4rem;      /* 64 */
+  --ds-space-1000: 5rem;     /* 80 */
+  --ds-space-negative-025: -0.125rem;
+  --ds-space-negative-050: -0.25rem;
+  --ds-space-negative-075: -0.375rem;
+  --ds-space-negative-100: -0.5rem;
+  --ds-space-negative-150: -0.75rem;
+  --ds-space-negative-200: -1rem;
+  --ds-space-negative-250: -1.25rem;
+  --ds-space-negative-300: -1.5rem;
+  --ds-space-negative-400: -2rem;
+
+  /* ---------- RADIUS ---------- */
+  --ds-radius-xsmall: 2px;
+  --ds-radius-small: 4px;
+  --ds-radius-medium: 6px;
+  --ds-radius-large: 8px;
+  --ds-radius-xlarge: 12px;
+  --ds-radius-xxlarge: 16px;
+  --ds-radius-full: 999px;
+  --ds-radius-tile: 25%;
+  --ds-radius-focus-xsmall: 4px;
+  --ds-radius-focus-small: 6px;
+  --ds-radius-focus-medium: 8px;
+  --ds-radius-focus-large: 10px;
+  --ds-radius-focus-xlarge: 14px;
+  --ds-radius-focus-xxlarge: 18px;
+
+  /* ---------- CONTROL SIZES (buttons, inputs, selects) ---------- */
+  --ds-size-control-compact: 24px;
+  --ds-size-control-default: 32px;
+  --ds-size-control-field: 40px;      /* text inputs, selects */
+  --ds-size-control-large: 48px;      /* touch-first */
+  --ds-size-target-min: 24px;         /* minimum pointer target */
+  --ds-size-target-touch: 44px;       /* minimum under (pointer: coarse) */
+
+  /* ---------- BORDER WIDTH ---------- */
+  --ds-border-width: 1px;
+  --ds-border-width-selected: 2px;
+  --ds-border-width-focused: 2px;
+
+  /* ---------- OPACITY ---------- */
+  --ds-opacity-disabled: 0.4;
+  --ds-opacity-loading: 0.2;
+
+  /* ---------- TYPOGRAPHY (font shorthand: weight size/line-height family) ---------- */
+  --ds-font-heading-xxlarge: 653 2rem/2.25rem var(--ds-font-family-heading);
+  --ds-font-heading-xlarge: 653 1.75rem/2rem var(--ds-font-family-heading);
+  --ds-font-heading-large: 653 1.5rem/1.75rem var(--ds-font-family-heading);
+  --ds-font-heading-medium: 653 1.25rem/1.5rem var(--ds-font-family-heading);
+  --ds-font-heading-small: 653 1rem/1.25rem var(--ds-font-family-heading);
+  --ds-font-heading-xsmall: 653 0.875rem/1.25rem var(--ds-font-family-heading);
+  --ds-font-heading-xxsmall: 653 0.75rem/1rem var(--ds-font-family-heading);
+  --ds-font-body-large: 400 1rem/1.5rem var(--ds-font-family-sans);
+  --ds-font-body: 400 0.875rem/1.25rem var(--ds-font-family-sans);
+  --ds-font-body-small: 400 0.75rem/1rem var(--ds-font-family-sans);
+  --ds-font-metric-large: 653 1.75rem/2rem var(--ds-font-family-heading);
+  --ds-font-metric-medium: 653 1.5rem/1.75rem var(--ds-font-family-heading);
+  --ds-font-metric-small: 653 1rem/1.25rem var(--ds-font-family-heading);
+  --ds-font-code: 400 0.75rem/1.25rem var(--ds-font-family-mono);
+  --ds-font-weight-regular: 400;
+  --ds-font-weight-medium: 500;
+  --ds-font-weight-semibold: 600;
+  --ds-font-weight-bold: 653;  /* Atlassian's heading weight; variable Segoe UI and Figtree render it, static fonts round it */
+
+  /* ---------- MOTION (Atlassian curves: inout-bold, out-bold, in-practical, out-expo; Material 3 duration steps) ---------- */
+  --ds-motion-easing-standard: cubic-bezier(0.4, 0, 0, 1);
+  --ds-motion-easing-standard-decelerate: cubic-bezier(0, 0.4, 0, 1);
+  --ds-motion-easing-standard-accelerate: cubic-bezier(0.6, 0, 0.8, 0.6);
+  --ds-motion-easing-emphasized-decelerate: cubic-bezier(0.16, 1, 0.3, 1);
+  --ds-motion-easing-emphasized-accelerate: cubic-bezier(0.6, 0, 0.8, 0.6);
+  --ds-motion-duration-short1: 50ms;   --ds-motion-duration-short2: 100ms;  --ds-motion-duration-short3: 150ms;  --ds-motion-duration-short4: 200ms;
+  --ds-motion-duration-medium1: 250ms; --ds-motion-duration-medium2: 300ms; --ds-motion-duration-medium3: 350ms; --ds-motion-duration-medium4: 400ms;
+  --ds-motion-duration-long1: 450ms;   --ds-motion-duration-long2: 500ms;   --ds-motion-duration-long3: 550ms;   --ds-motion-duration-long4: 600ms;
+  --ds-motion-duration-extra-long1: 700ms; --ds-motion-duration-extra-long2: 800ms; --ds-motion-duration-extra-long3: 900ms; --ds-motion-duration-extra-long4: 1000ms;
+
+  /* ---------- STATE LAYERS (overlay of content color) ---------- */
+  --ds-state-layer-hover: 0.08;
+  --ds-state-layer-focus: 0.10;
+  --ds-state-layer-pressed: 0.10;
+  --ds-state-layer-dragged: 0.16;
+
+  /* ---------- Z-INDEX ---------- */
+  --ds-z-navigation: 200;
+  --ds-z-inline-dialog: 300;
+  --ds-z-popup: 400;
+  --ds-z-blanket: 500;
+  --ds-z-modal: 510;
+  --ds-z-flag: 600;
+  --ds-z-spotlight: 700;
+  --ds-z-tooltip: 800;
+}
+
+/* ---------- LIGHT THEME (default) ---------- */
+:root, [data-theme="light"] {
+  color-scheme: light;
+  /* ===== BRAND LAYER (light) — edit these per project; every brand, link, selected and focus token points here ===== */
+  --ds-brand-bold: oklch(from var(--accent) min(l, 0.55) c h);              /* white text stays >= 4.5:1 for any accent */
+  --ds-brand-bold-hovered: oklch(from var(--accent) min(l, 0.47) c h);
+  --ds-brand-bold-pressed: oklch(from var(--accent) min(l, 0.38) c h);
+  --ds-brand-text: oklch(from var(--accent) min(l, 0.55) c h);
+  --ds-brand-subtlest: color-mix(in oklab, var(--accent) 10%, #FFFFFF);
+  --ds-brand-subtlest-hovered: color-mix(in oklab, var(--accent) 18%, #FFFFFF);
+  --ds-brand-subtlest-pressed: color-mix(in oklab, var(--accent) 28%, #FFFFFF);
+  --ds-brand-focus: oklch(from var(--accent) min(l, 0.58) c h);
+  --ds-color-blanket: #050C1F75;       /* modal backdrop */
+  --ds-color-skeleton: #0515240F;                      /* skeleton placeholder fill */
+  --ds-color-skeleton-subtle: #17171708;               /* skeleton shimmer highlight */
+
+  /* text */
+  --ds-color-text: #292A2E;
+  --ds-color-text-subtle: #505258;
+  --ds-color-text-subtlest: #6B6E76;
+  --ds-color-text-disabled: #080F214A;
+  --ds-color-text-inverse: #FFFFFF;
+  --ds-color-text-selected: var(--ds-brand-text);
+  --ds-color-text-brand: var(--ds-brand-text);        /* BRAND */
+  --ds-color-text-information: #1558BC;
+  --ds-color-text-success: #4C6B1F;
+  --ds-color-text-warning: #9E4C00;
+  --ds-color-text-warning-inverse: #292A2E;
+  --ds-color-text-danger: #AE2E24;
+  --ds-color-text-discovery: #803FA5;
+  --ds-color-link: var(--ds-brand-text);
+  --ds-color-link-pressed: var(--ds-brand-bold-hovered);
+
+  /* icon */
+  --ds-color-icon: #292A2E;
+  --ds-color-icon-subtle: #505258;
+  --ds-color-icon-disabled: #080F214A;
+  --ds-color-icon-inverse: #FFFFFF;
+  --ds-color-icon-selected: var(--ds-brand-text);
+  --ds-color-icon-brand: var(--ds-brand-text);        /* BRAND */
+  --ds-color-icon-information: #357DE8;
+  --ds-color-icon-success: #6A9A23;
+  --ds-color-icon-warning: #E06C00;
+  --ds-color-icon-danger: #C9372C;
+  --ds-color-icon-discovery: #AF59E1;
+
+  /* border */
+  --ds-color-border: #0B120E24;
+  --ds-color-border-input: #8C8F97;
+  --ds-color-border-focused: var(--ds-brand-focus);
+  --ds-color-border-selected: var(--ds-brand-bold);
+  --ds-color-border-disabled: #0515240F;
+  --ds-color-border-brand: var(--ds-brand-bold);      /* BRAND */
+  --ds-color-border-information: #357DE8;
+  --ds-color-border-success: #6A9A23;
+  --ds-color-border-warning: #E06C00;
+  --ds-color-border-danger: #E2483D;
+  --ds-color-border-discovery: #AF59E1;
+
+  /* background: neutral */
+  --ds-color-background-neutral: #0515240F;
+  --ds-color-background-neutral-hovered: #0B120E24;
+  --ds-color-background-neutral-pressed: #080F214A;
+  --ds-color-background-neutral-subtle: #00000000;
+  --ds-color-background-neutral-subtle-hovered: #0515240F;
+  --ds-color-background-neutral-subtle-pressed: #0B120E24;
+  --ds-color-background-neutral-bold: #292A2E;
+  --ds-color-background-neutral-bold-hovered: #3B3D42;
+  --ds-color-background-neutral-bold-pressed: #505258;
+  --ds-color-background-input: #FFFFFF;
+  --ds-color-background-input-hovered: #F8F8F8;
+  --ds-color-background-selected: var(--ds-brand-subtlest);
+  --ds-color-background-selected-hovered: var(--ds-brand-subtlest-hovered);
+  --ds-color-background-selected-pressed: var(--ds-brand-subtlest-pressed);
+  --ds-color-background-disabled: #0515240F;
+
+  /* background: brand (BRAND) */
+  --ds-color-background-brand-subtlest: var(--ds-brand-subtlest);
+  --ds-color-background-brand-subtlest-hovered: var(--ds-brand-subtlest-hovered);
+  --ds-color-background-brand-subtlest-pressed: var(--ds-brand-subtlest-pressed);
+  --ds-color-background-brand-bold: var(--ds-brand-bold);
+  --ds-color-background-brand-bold-hovered: var(--ds-brand-bold-hovered);
+  --ds-color-background-brand-bold-pressed: var(--ds-brand-bold-pressed);
+
+  /* background: semantic roles */
+  --ds-color-background-information-subtlest: #E9F2FE;
+  --ds-color-background-information-subtle: #8FB8F6;
+  --ds-color-background-information-bold: #1868DB;
+  --ds-color-background-information-bold-hovered: #1558BC;
+  --ds-color-background-information-bold-pressed: #144794;
+  --ds-color-background-success-subtlest: #EFFFD6;
+  --ds-color-background-success-subtle: #B3DF72;
+  --ds-color-background-success-bold: #5B7F24;
+  --ds-color-background-success-bold-hovered: #4C6B1F;
+  --ds-color-background-success-bold-pressed: #3F5224;
+  --ds-color-background-warning-subtlest: #FFF5DB;
+  --ds-color-background-warning-subtle: #FBD779;
+  --ds-color-background-warning-bold: #FBC828;   /* pair with text-warning-inverse */
+  --ds-color-background-warning-bold-hovered: #FCA700;
+  --ds-color-background-warning-bold-pressed: #F68909;
+  --ds-color-background-danger-subtlest: #FFECEB;
+  --ds-color-background-danger-subtle: #FD9891;
+  --ds-color-background-danger-bold: #C9372C;
+  --ds-color-background-danger-bold-hovered: #AE2E24;
+  --ds-color-background-danger-bold-pressed: #872821;
+  --ds-color-background-discovery-subtlest: #F8EEFE;
+  --ds-color-background-discovery-subtle: #D8A0F7;
+  --ds-color-background-discovery-bold: #964AC0;
+  --ds-color-background-discovery-bold-hovered: #803FA5;
+  --ds-color-background-discovery-bold-pressed: #673286;
+
+  /* accents (no semantic meaning): text / subtler background / bolder background */
+  --ds-color-text-accent-red: #AE2E24;     --ds-color-background-accent-red-subtler: #FFD5D2;     --ds-color-background-accent-red-bolder: #C9372C;
+  --ds-color-text-accent-orange: #9E4C00;  --ds-color-background-accent-orange-subtler: #FCE4A6;  --ds-color-background-accent-orange-bolder: #BD5B00;
+  --ds-color-text-accent-yellow: #7F5F01;  --ds-color-background-accent-yellow-subtler: #F5E989;  --ds-color-background-accent-yellow-bolder: #946F00;
+  --ds-color-text-accent-green: #216E4E;   --ds-color-background-accent-green-subtler: #BAF3DB;   --ds-color-background-accent-green-bolder: #1F845A;
+  --ds-color-text-accent-teal: #206A83;    --ds-color-background-accent-teal-subtler: #C6EDFB;    --ds-color-background-accent-teal-bolder: #227D9B;
+  --ds-color-text-accent-blue: #1558BC;    --ds-color-background-accent-blue-subtler: #CFE1FD;    --ds-color-background-accent-blue-bolder: #1868DB;
+  --ds-color-text-accent-purple: #803FA5;  --ds-color-background-accent-purple-subtler: #EED7FC;  --ds-color-background-accent-purple-bolder: #964AC0;
+  --ds-color-text-accent-magenta: #943D73; --ds-color-background-accent-magenta-subtler: #FDD0EC; --ds-color-background-accent-magenta-bolder: #AE4787;
+  --ds-color-text-accent-lime: #4C6B1F;    --ds-color-background-accent-lime-subtler: #D3F1A7;    --ds-color-background-accent-lime-bolder: #5B7F24;
+  --ds-color-text-accent-gray: #505258;    --ds-color-background-accent-gray-subtler: #DDDEE1;    --ds-color-background-accent-gray-bolder: #6B6E76;
+
+  /* elevation */
+  --ds-elevation-surface-sunken: #F8F8F8;
+  --ds-elevation-surface: #FFFFFF;
+  --ds-elevation-surface-hovered: #F0F1F2;
+  --ds-elevation-surface-pressed: #DDDEE1;
+  --ds-elevation-surface-raised: #FFFFFF;
+  --ds-elevation-surface-raised-hovered: #F0F1F2;
+  --ds-elevation-surface-raised-pressed: #DDDEE1;
+  --ds-elevation-surface-overlay: #FFFFFF;
+  --ds-elevation-surface-overlay-hovered: #F0F1F2;
+  --ds-elevation-surface-overlay-pressed: #DDDEE1;
+  --ds-elevation-shadow-raised: 0px 1px 1px #1E1F2140, 0px 0px 1px #1E1F214F;
+  --ds-elevation-shadow-overlay: 0px 8px 12px #1E1F2126, 0px 0px 1px #1E1F214F;
+  --ds-elevation-shadow-overflow: 0px 0px 8px #1E1F2129, 0px 0px 1px #1E1F211F;
+  /* AI (signifiers only: flat, hard-edged, never gradients/tints) */
+  --ds-color-background-ai-bold: #000000;
+  --ds-color-background-ai-bold-hovered: #1F1F1F;
+  --ds-color-background-ai-bold-pressed: #404040;
+  --ds-color-text-ai-inverse: #FFFFFF;
+  --ds-color-ai-signal-1: #1868DB;  /* blue */
+  --ds-color-ai-signal-2: #AF59E1;  /* purple */
+  --ds-color-ai-signal-3: #FCA700;  /* saffron */
+  --ds-color-ai-signal-4: #6A9A23;  /* lime */
+  --ds-elevation-ai-surface-overlay: #FFFFFF;
+}
+
+/* ---------- DARK THEME ----------
+   Same values twice: explicit attribute, and OS preference when no attribute forces light.
+   Plain CSS can't share one block between a selector and a media query. Keep both in sync. */
+:root.dark, [data-theme="dark"] {
+  color-scheme: dark;
+  /* ===== BRAND LAYER (dark) — edit these per project ===== */
+  --ds-brand-bold: oklch(from var(--accent) max(l, 0.7) c h);                /* dark text (text-inverse) stays >= 4.5:1 */
+  --ds-brand-bold-hovered: oklch(from var(--accent) max(l, 0.83) c h);
+  --ds-brand-bold-pressed: oklch(from var(--accent) max(l, 0.9) c h);
+  --ds-brand-text: oklch(from var(--accent) max(l, 0.7) c h);
+  --ds-brand-subtlest: color-mix(in oklab, var(--accent) 22%, #1F1F21);
+  --ds-brand-subtlest-hovered: color-mix(in oklab, var(--accent) 32%, #1F1F21);
+  --ds-brand-subtlest-pressed: color-mix(in oklab, var(--accent) 44%, #1F1F21);
+  --ds-brand-focus: oklch(from var(--accent) max(l, 0.8) c h);
+  --ds-color-blanket: #10121499;
+  --ds-color-skeleton: #CECED912;
+  --ds-color-skeleton-subtle: #BDBDBD0A;
+  --ds-color-text: #CECFD2;
+  --ds-color-text-subtle: #A9ABAF;
+  --ds-color-text-subtlest: #96999E;
+  --ds-color-text-disabled: #E5E9F640;
+  --ds-color-text-inverse: #1F1F21;
+  --ds-color-text-selected: var(--ds-brand-text);
+  --ds-color-text-brand: var(--ds-brand-text);
+  --ds-color-text-information: #8FB8F6;
+  --ds-color-text-success: #B3DF72;
+  --ds-color-text-warning: #FBC828;
+  --ds-color-text-warning-inverse: #1F1F21;
+  --ds-color-text-danger: #FD9891;
+  --ds-color-text-discovery: #D8A0F7;
+  --ds-color-link: var(--ds-brand-text);
+  --ds-color-link-pressed: var(--ds-brand-bold-hovered);
+  --ds-color-icon: #CECFD2;
+  --ds-color-icon-subtle: #A9ABAF;
+  --ds-color-icon-disabled: #E5E9F640;
+  --ds-color-icon-inverse: #1F1F21;
+  --ds-color-icon-selected: var(--ds-brand-text);
+  --ds-color-icon-brand: var(--ds-brand-text);
+  --ds-color-icon-information: #4688EC;
+  --ds-color-icon-success: #82B536;
+  --ds-color-icon-warning: #FBC828;
+  --ds-color-icon-danger: #F15B50;
+  --ds-color-icon-discovery: #BF63F3;
+  --ds-color-border: #E3E4F21F;
+  --ds-color-border-input: #7E8188;
+  --ds-color-border-focused: var(--ds-brand-focus);
+  --ds-color-border-selected: var(--ds-brand-bold);
+  --ds-color-border-disabled: #CECED912;
+  --ds-color-border-brand: var(--ds-brand-bold);
+  --ds-color-border-information: #4688EC;
+  --ds-color-border-success: #82B536;
+  --ds-color-border-warning: #F68909;
+  --ds-color-border-danger: #F15B50;
+  --ds-color-border-discovery: #BF63F3;
+  --ds-color-background-neutral: #CECED912;
+  --ds-color-background-neutral-hovered: #E3E4F21F;
+  --ds-color-background-neutral-pressed: #E5E9F640;
+  --ds-color-background-neutral-subtle: #00000000;
+  --ds-color-background-neutral-subtle-hovered: #CECED912;
+  --ds-color-background-neutral-subtle-pressed: #E3E4F21F;
+  --ds-color-background-neutral-bold: #CECFD2;
+  --ds-color-background-neutral-bold-hovered: #BFC1C4;
+  --ds-color-background-neutral-bold-pressed: #A9ABAF;
+  --ds-color-background-input: #242528;
+  --ds-color-background-input-hovered: #2B2C2F;
+  --ds-color-background-selected: var(--ds-brand-subtlest);
+  --ds-color-background-selected-hovered: var(--ds-brand-subtlest-hovered);
+  --ds-color-background-selected-pressed: var(--ds-brand-subtlest-pressed);
+  --ds-color-background-disabled: #E3E4F21F;
+  --ds-color-background-brand-subtlest: var(--ds-brand-subtlest);
+  --ds-color-background-brand-subtlest-hovered: var(--ds-brand-subtlest-hovered);
+  --ds-color-background-brand-subtlest-pressed: var(--ds-brand-subtlest-pressed);
+  --ds-color-background-brand-bold: var(--ds-brand-bold);
+  --ds-color-background-brand-bold-hovered: var(--ds-brand-bold-hovered);
+  --ds-color-background-brand-bold-pressed: var(--ds-brand-bold-pressed);
+  --ds-color-background-information-subtlest: #0E1E36;
+  --ds-color-background-information-subtle: #1558BC;
+  --ds-color-background-information-bold: #669DF1;
+  --ds-color-background-information-bold-hovered: #8FB8F6;
+  --ds-color-background-information-bold-pressed: #ADCBFB;
+  --ds-color-background-success-subtlest: #18220C;
+  --ds-color-background-success-subtle: #4C6B1F;
+  --ds-color-background-success-bold: #94C748;
+  --ds-color-background-success-bold-hovered: #B3DF72;
+  --ds-color-background-success-bold-pressed: #BDE97C;
+  --ds-color-background-warning-subtlest: #2B1F05;
+  --ds-color-background-warning-subtle: #9E4C00;
+  --ds-color-background-warning-bold: #FBC828;
+  --ds-color-background-warning-bold-hovered: #FCA700;
+  --ds-color-background-warning-bold-pressed: #F68909;
+  --ds-color-background-danger-subtlest: #42221F;
+  --ds-color-background-danger-subtle: #AE2E24;
+  --ds-color-background-danger-bold: #F87168;
+  --ds-color-background-danger-bold-hovered: #FD9891;
+  --ds-color-background-danger-bold-pressed: #FFB8B2;
+  --ds-color-background-discovery-subtlest: #23102E;
+  --ds-color-background-discovery-subtle: #803FA5;
+  --ds-color-background-discovery-bold: #C97CF4;
+  --ds-color-background-discovery-bold-hovered: #D8A0F7;
+  --ds-color-background-discovery-bold-pressed: #E3BDFA;
+  --ds-color-text-accent-red: #FD9891;     --ds-color-background-accent-red-subtler: #5D1F1A;     --ds-color-background-accent-red-bolder: #F87168;
+  --ds-color-text-accent-orange: #FBC828;  --ds-color-background-accent-orange-subtler: #693200;  --ds-color-background-accent-orange-bolder: #FCA700;
+  --ds-color-text-accent-yellow: #EED12B;  --ds-color-background-accent-yellow-subtler: #533F04;  --ds-color-background-accent-yellow-bolder: #DDB30E;
+  --ds-color-text-accent-green: #7EE2B8;   --ds-color-background-accent-green-subtler: #164B35;   --ds-color-background-accent-green-bolder: #4BCE97;
+  --ds-color-text-accent-teal: #9DD9EE;    --ds-color-background-accent-teal-subtler: #164555;    --ds-color-background-accent-teal-bolder: #6CC3E0;
+  --ds-color-text-accent-blue: #8FB8F6;    --ds-color-background-accent-blue-subtler: #123263;    --ds-color-background-accent-blue-bolder: #669DF1;
+  --ds-color-text-accent-purple: #D8A0F7;  --ds-color-background-accent-purple-subtler: #48245D;  --ds-color-background-accent-purple-bolder: #C97CF4;
+  --ds-color-text-accent-magenta: #F797D2; --ds-color-background-accent-magenta-subtler: #50253F; --ds-color-background-accent-magenta-bolder: #E774BB;
+  --ds-color-text-accent-lime: #B3DF72;    --ds-color-background-accent-lime-subtler: #37471F;    --ds-color-background-accent-lime-bolder: #94C748;
+  --ds-color-text-accent-gray: #E2E3E4;  /* Atlassian gray-bolder: plain gray-subtle text is 3.7:1 on its tag */    --ds-color-background-accent-gray-subtler: #4B4D51;    --ds-color-background-accent-gray-bolder: #96999E;
+  --ds-elevation-surface-sunken: #18191A;
+  --ds-elevation-surface: #1F1F21;
+  --ds-elevation-surface-hovered: #242528;
+  --ds-elevation-surface-pressed: #2B2C2F;
+  --ds-elevation-surface-raised: #242528;
+  --ds-elevation-surface-raised-hovered: #2B2C2F;
+  --ds-elevation-surface-raised-pressed: #303134;
+  --ds-elevation-surface-overlay: #2B2C2F;
+  --ds-elevation-surface-overlay-hovered: #303134;
+  --ds-elevation-surface-overlay-pressed: #3D3F43;
+  --ds-elevation-shadow-raised: 0px 0px 0px 1px #00000000, 0px 1px 1px #01040480, 0px 0px 1px #01040480;
+  --ds-elevation-shadow-overlay: 0px 0px 0px 1px #BDBDBD1F, 0px 8px 12px #0104045C, 0px 0px 1px 1px #01040480;
+  --ds-elevation-shadow-overflow: 0px 0px 12px #0104048F, 0px 0px 1px #01040480;
+  /* AI */
+  --ds-color-background-ai-bold: #FFFFFF;
+  --ds-color-background-ai-bold-hovered: #DEE4EA;
+  --ds-color-background-ai-bold-pressed: #B6C2CF;
+  --ds-color-text-ai-inverse: #101214;
+  --ds-color-ai-signal-1: #579DFF;
+  --ds-color-ai-signal-2: #C97CF4;
+  --ds-color-ai-signal-3: #FCA700;
+  --ds-color-ai-signal-4: #94C748;
+  --ds-elevation-ai-surface-overlay: #1F1F1F;
+}
+
+/* ---------- BASE (zero specificity, so any page rule wins) ---------- */
+:where(*, *::before, *::after) { box-sizing: border-box; }
+:where(html, body) { margin: 0; background: var(--ds-elevation-surface); color: var(--ds-color-text); }
+/* On body only: a font on <html> would change the root size that every rem token (space, type) is measured from. */
+:where(body) { font: var(--ds-font-body); }
+:where(button, input, select, textarea) { font: inherit; color: inherit; }
+:where(:focus-visible) { outline: var(--ds-border-width-focused) solid var(--ds-color-border-focused); outline-offset: 2px; }
+:where(::selection) { background: var(--ds-color-background-selected-pressed); }
+/* Icons (icons.html): drawn on a 16px grid, 1.5px outline, inherit their color token through currentColor. */
+:where(svg.i) { flex: none; width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+/* The Meridian logo (#logo in icons.html): its brown mountains turn light on dark surfaces. */
+:root.dark { --logo-ground: #F0DCD5; }
+:where(svg.i.small) { width: 12px; height: 12px; }
+:where(svg.i.large) { width: 24px; height: 24px; }
+/* Switch: Atlassian's toggle (@atlaskit/toggle 17.3.6, large) for any <input type="checkbox" role="switch">.
+   A 40x20 track inside a 2px padding and a 2px border that becomes the focus ring; a 16px knob that slides 20px.
+   Off: neutral bold, knob left. On: success bold, knob right. */
+:where(input[type=checkbox][role=switch]) { appearance: none; position: relative; flex: none; box-sizing: content-box; width: 40px; height: 20px; margin: 0;
+  padding: var(--ds-space-025); border: var(--ds-border-width-selected) solid transparent; border-radius: var(--ds-radius-full); outline: none;
+  background: var(--ds-color-background-neutral-bold); background-clip: content-box; cursor: pointer;
+  transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard), border-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+:where(input[type=checkbox][role=switch])::before { content: ""; position: absolute; top: 4px; left: 4px; width: 16px; height: 16px; border-radius: var(--ds-radius-full);
+  background: var(--ds-color-icon-inverse); transition: transform var(--ds-motion-duration-short4) cubic-bezier(0.4, 1, 0.6, 1); }
+:where(input[type=checkbox][role=switch]:hover) { background-color: var(--ds-color-background-neutral-bold-hovered); }
+:where(input[type=checkbox][role=switch]:active) { background-color: var(--ds-color-background-neutral-bold-pressed); }
+:where(input[type=checkbox][role=switch]:focus-visible) { border-color: var(--ds-color-border-focused); }
+:where(input[type=checkbox][role=switch]:checked) { background-color: var(--ds-color-background-success-bold); }
+:where(input[type=checkbox][role=switch]:checked:hover) { background-color: var(--ds-color-background-success-bold-hovered); }
+:where(input[type=checkbox][role=switch]:checked:active) { background-color: var(--ds-color-background-success-bold-pressed); }
+:where(input[type=checkbox][role=switch]:checked)::before { transform: translateX(20px); }
+:where(input[type=checkbox][role=switch]:disabled) { background-color: var(--ds-color-background-disabled); cursor: not-allowed; }
+:where(input[type=checkbox][role=switch]:disabled)::before { background: var(--ds-color-icon-disabled); }
+@media (forced-colors: active) { :where(input[type=checkbox][role=switch]) { border-color: CanvasText; } }
+/* Settings > Reduce animations adds .calm to <html>: the same as the Windows preference below. */
+:root.calm *, :root.calm *::before, :root.calm *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+  transition-property: opacity, color, background-color, border-color, outline-color !important; }
+@media (prefers-reduced-motion: reduce) {
+  /* Remove movement but keep short fades and color changes (they don't trigger motion sickness). */
+  *, *::before, *::after { animation-duration: 0.01ms !important; animation-iteration-count: 1 !important; scroll-behavior: auto !important;
+    transition-property: opacity, color, background-color, border-color, outline-color !important; }
+}

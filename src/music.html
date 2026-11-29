@@ -2,43 +2,41 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle music</title>
+<title>Meridian music</title>
 <style>
-:root { --accent: #0b6e8f; --strip: color-mix(in srgb, var(--accent) 9%, #eef1f4); --page: color-mix(in srgb, var(--accent) 3%, #f6f8fa); --bar: #ffffff; --ink: #14212b; --hover: color-mix(in srgb, var(--accent) 18%, transparent); --line: color-mix(in srgb, var(--accent) 18%, #d5dade); --edge: color-mix(in srgb, var(--accent) 30%, #6d7478); --field: color-mix(in srgb, var(--accent) 6%, #f5f7f9); --muted: #46555f; --off: #6b7780; --track: #8a959c; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) min(l, .45) c h); --shadow: 0 1px 2px rgb(16 40 60 / .10), 0 6px 18px rgb(16 40 60 / .10); color-scheme: light; }
-:root.dark { --strip: color-mix(in srgb, var(--accent) 8%, #15191c); --page: color-mix(in srgb, var(--accent) 3%, #1a1e21); --bar: color-mix(in srgb, var(--accent) 9%, #262b2f); --ink: #edf1f4; --hover: color-mix(in srgb, var(--accent) 34%, transparent); --line: color-mix(in srgb, var(--accent) 20%, #3f464b); --edge: color-mix(in srgb, var(--accent) 20%, #8b949a); --field: color-mix(in srgb, var(--accent) 6%, #171b1e); --muted: #c3ccd2; --off: #a8b2b9; --track: #8b949a; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) max(l, .8) c h); --shadow: 0 1px 2px rgb(0 0 0 / .40), 0 8px 22px rgb(0 0 0 / .35); color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
+/* music_bounds in main.rs: the system row and its divider are 97px, each tab row 117px, the empty note 72px. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
 body { overflow-y: auto; scrollbar-width: thin; }
-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
+button { padding: 0; border: 0; background: none; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
 
-.item { display: flex; flex-direction: column; gap: 12px; padding: 16px; }
-.item + .item, #system + #items { border-top: 1px solid var(--line); }
+.item { display: flex; flex-direction: column; gap: var(--ds-space-150); padding: var(--ds-space-200); }
+.item + .item, #system:not([hidden]) + #items { border-top: var(--ds-border-width) solid var(--ds-color-border); }
 [hidden] { display: none !important; }
-.title { display: block; width: 100%; min-width: 0; text-align: left; border-radius: 4px; }
+.title { display: block; width: 100%; min-width: 0; text-align: left; border-radius: var(--ds-radius-small); }
 .title:hover .name { text-decoration: underline; }
 .name, .site { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.name { font-size: 14px; font-weight: 500; line-height: 20px; }
-.site { color: var(--muted); font-size: 12px; line-height: 16px; }
+.name { font: var(--ds-font-body); font-weight: var(--ds-font-weight-medium); }
+.site { color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); }
 
-.row { display: flex; align-items: center; gap: 8px; }
-.play { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: 4px; border-radius: 50%; background: var(--ink); color: var(--bar); }
-.play:hover { opacity: .85; }
-.mute { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; }
-.mute:hover { background: var(--hover); }
-.percent { flex: none; width: 36px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; text-align: right; }
+.row { display: flex; align-items: center; gap: var(--ds-space-100); }
+.play { flex: none; display: grid; place-items: center; width: 36px; height: 36px; margin-right: var(--ds-space-050); border-radius: var(--ds-radius-full); background: var(--ds-color-background-brand-bold); color: var(--ds-color-text-inverse); }
+.play:hover { background: var(--ds-color-background-brand-bold-hovered); }
+.play:active { background: var(--ds-color-background-brand-bold-pressed); }
+.mute { flex: none; display: grid; place-items: center; width: 32px; height: 32px; border-radius: var(--ds-radius-full); color: var(--ds-color-icon-subtle); }
+.mute:hover { background: var(--ds-color-background-neutral-subtle-hovered); color: var(--ds-color-icon); }
+.mute:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+.percent { flex: none; width: 36px; color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); font-variant-numeric: tabular-nums; text-align: right; }
 
+/* Slider: 4px track filled with the brand color up to --level, 14px thumb. */
 input[type=range] { flex: 1; min-width: 0; height: 24px; margin: 0; background: none; appearance: none; }
-input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: 2px; background: linear-gradient(to right, var(--ink) var(--level, 100%), var(--track) var(--level, 100%)); }
-input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: 50%; background: var(--ink); }
+input[type=range]::-webkit-slider-runnable-track { height: 4px; border-radius: var(--ds-radius-full); background: linear-gradient(to right, var(--ds-color-background-brand-bold) var(--level, 100%), var(--ds-color-border-input) var(--level, 100%)); }
+input[type=range]::-webkit-slider-thumb { appearance: none; width: 14px; height: 14px; margin-top: -5px; border-radius: var(--ds-radius-full); background: var(--ds-color-background-brand-bold); transition: transform var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+input[type=range]:hover::-webkit-slider-thumb, input[type=range]:active::-webkit-slider-thumb { transform: scale(1.15); }
 
-.empty { display: flex; align-items: center; gap: 12px; height: 72px; padding: 0 16px; }
-.empty svg { flex: none; color: var(--muted); }
+.empty { display: flex; align-items: center; gap: var(--ds-space-150); height: 72px; padding: 0 var(--ds-space-200); }
+.empty svg { color: var(--ds-color-icon-subtle); }
 .empty .site { white-space: normal; }
-@media (prefers-reduced-motion: no-preference) { body { animation: appear .12s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(-4px); } } }
+@media (prefers-reduced-motion: no-preference) { body { animation: appear var(--ds-motion-duration-short3) var(--ds-motion-easing-standard-decelerate); } @keyframes appear { from { opacity: 0; transform: translateY(var(--ds-space-negative-050)); } } }
 </style>
 <!--ICONS-->
 <div class="item" id="system" hidden>
@@ -95,6 +93,7 @@ function item(t) {
 function render(state) {
   const dark = state.theme === 'dark' || state.private || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
+  document.documentElement.style.setProperty('--accent', state.accent);
   const live = new Set(state.items.map(t => t.id));
   for (const [id, node] of nodes) if (!live.has(id)) { node.remove(); nodes.delete(id); }
   for (const t of state.items) {

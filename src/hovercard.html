@@ -1,0 +1,71 @@
+<!doctype html>
+<html lang="en">
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
+<title>Meridian tab card</title>
+<style>
+/* Never focused and never clicked: it hides as the pointer leaves the tab. Its height is measured (hovercard_size). */
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; cursor: default; }
+body { color: var(--ds-color-text); font: var(--ds-font-body); }
+#card { padding: var(--ds-space-150); border-radius: var(--ds-radius-large); }
+h1 { margin: 0; font: var(--ds-font-heading-xsmall); overflow-wrap: anywhere; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; overflow: hidden; }
+#host { margin-top: var(--ds-space-025); color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#host:empty { display: none; }
+ul { margin: var(--ds-space-100) 0 0; padding: 0; list-style: none; }
+ul:empty { display: none; }
+li { display: flex; align-items: center; gap: var(--ds-space-075); min-width: 0; color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); }
+li + li { margin-top: var(--ds-space-050); }
+li svg.i { flex: none; color: var(--ds-color-icon-subtle); }
+li span { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.dot { flex: none; width: 10px; height: 10px; margin: 3px; border-radius: var(--ds-radius-full); background: var(--group); }
+#card.in { animation: fade var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+@keyframes fade { from { opacity: 0; } }
+@media (prefers-reduced-motion: reduce) { #card.in { animation: none; } }
+:root.calm #card.in { animation: none; }
+</style>
+<!--ICONS-->
+<div id="card" role="tooltip">
+  <h1 id="title"></h1>
+  <div id="host"></div>
+  <ul id="lines"></ul>
+</div>
+<script>
+const send = (cmd, extra) => window.ipc.postMessage(JSON.stringify({cmd, ...extra}));
+const $ = id => document.getElementById(id);
+function line(lead, text) {
+  const li = document.createElement('li'), span = document.createElement('span');
+  span.textContent = text; // page titles and group names stay text, never markup
+  li.append(lead, span);
+  return li;
+}
+function glyph(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  svg.setAttribute('class', 'i');
+  svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', '#i-' + name);
+  svg.append(use);
+  return svg;
+}
+function render(state) {
+  const dark = state.theme === 'dark' || state.privateWindow || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
+  document.documentElement.classList.toggle('dark', dark);
+  $('title').textContent = state.title || 'Untitled';
+  $('host').textContent = state.host || '';
+  const lines = [];
+  if (state.asleep) lines.push(line(glyph('moon'), 'Asleep, reloads when selected'));
+  if (state.playing) lines.push(line(glyph('volume'), 'Playing audio'));
+  if (state.private) lines.push(line(glyph('private'), 'Private'));
+  if (state.group !== null && state.group !== undefined) {
+    const dot = document.createElement('span');
+    dot.className = 'dot';
+    if (/^#[0-9a-f]{6}$/i.test(state.groupColor || '')) dot.style.setProperty('--group', state.groupColor);
+    lines.push(line(dot, state.group || 'Unnamed group'));
+  }
+  $('lines').replaceChildren(...lines);
+  const card = $('card');
+  if (state.fresh) { card.classList.remove('in'); void card.offsetWidth; card.classList.add('in'); }
+  send('hovercard_size', {value: card.offsetHeight});
+}
+send('hovercard_ready');
+</script>
+</html>

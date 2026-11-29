@@ -1,4 +1,4 @@
-// Riffle's own versions of the page scripts that filter lists call by name, such as `##+js(set, ads, false)`.
+// Meridian's own versions of the page scripts that filter lists call by name, such as `##+js(set, ads, false)`.
 // Lines starting `/// ` begin a script and give its names. The engine fills in {{1}}, {{2}} and so on.
 // PRELUDE is placed before each script.
 
@@ -29,7 +29,7 @@ const trap = (owner, parts, make) => {
   } catch {}
 };
 const chain = raw => arg(raw).split('.').filter(Boolean);
-const stop = () => { throw new ReferenceError('Blocked by Riffle'); };
+const stop = () => { throw new ReferenceError('Blocked by Meridian'); };
 const onDom = run => {
   run();
   const watch = new MutationObserver(run);

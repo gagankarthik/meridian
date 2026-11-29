@@ -2,24 +2,21 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle zoom</title>
+<title>Meridian zoom</title>
 <style>
-:root { --bar: #ffffff; --ink: #14212b; --hover: #d7e6ec; --edge: #6d8791; color-scheme: light; }
-:root.dark { --bar: #262b2f; --ink: #edf1f4; --hover: #3a4a52; --edge: #8b949a; color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
-body { display: flex; align-items: center; gap: 4px; padding: 0 8px 0 12px; }
-output { flex: 1; min-width: 0; font-size: 14px; font-weight: 600; font-variant-numeric: tabular-nums; }
-button { flex: none; display: grid; place-items: center; height: 32px; min-width: 32px; padding: 0; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; transition: background-color .12s ease-out; }
-button:hover:enabled { background: var(--hover); }
-button:disabled { opacity: .4; }
-#reset { margin-left: 4px; padding: 0 12px; border: 1px solid var(--edge); }
-svg.i { width: 16px; height: 16px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: -2px; }
-@media (prefers-reduced-motion: no-preference) { body { animation: appear .12s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(-4px); } } }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+/* ZOOM_POPUP in main.rs is 248x52: one row of 32px controls. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
+body { display: flex; align-items: center; gap: var(--ds-space-050); padding: 0 var(--ds-space-100) 0 var(--ds-space-150); }
+output { flex: 1; min-width: 0; font: var(--ds-font-heading-xsmall); font-variant-numeric: tabular-nums; }
+button { flex: none; display: grid; place-items: center; height: var(--ds-size-control-default); min-width: var(--ds-size-control-default); padding: 0; border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral-subtle); color: var(--ds-color-icon-subtle); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover:enabled { background: var(--ds-color-background-neutral-subtle-hovered); color: var(--ds-color-icon); }
+button:active:enabled { background: var(--ds-color-background-neutral-subtle-pressed); }
+#reset { margin-left: var(--ds-space-050); padding: 0 var(--ds-space-150); background: var(--ds-color-background-neutral); color: var(--ds-color-text); font-weight: var(--ds-font-weight-medium); }
+#reset:hover:enabled { background: var(--ds-color-background-neutral-hovered); }
+#reset:active:enabled { background: var(--ds-color-background-neutral-pressed); }
+button:disabled, #reset:disabled { color: var(--ds-color-text-disabled); }
+#reset:disabled { background: var(--ds-color-background-disabled); }
+@media (prefers-reduced-motion: no-preference) { body { animation: appear var(--ds-motion-duration-short3) var(--ds-motion-easing-standard-decelerate); } @keyframes appear { from { opacity: 0; transform: translateY(var(--ds-space-negative-050)); } } }
 </style>
 <!--ICONS-->
 <output id="level" aria-live="polite"></output>

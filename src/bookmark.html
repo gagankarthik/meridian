@@ -2,42 +2,42 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle bookmark</title>
+<title>Meridian bookmark</title>
 <style>
-:root { --accent: #0b6e8f; --bar: #ffffff; --ink: #14212b; --hover: color-mix(in srgb, var(--accent) 18%, transparent); --line: color-mix(in srgb, var(--accent) 18%, #d5dade); --edge: color-mix(in srgb, var(--accent) 30%, #6d7478); --field: color-mix(in srgb, var(--accent) 6%, #f5f7f9); --muted: #46555f; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) min(l, .45) c h); color-scheme: light; }
-:root.dark { --bar: color-mix(in srgb, var(--accent) 9%, #262b2f); --ink: #edf1f4; --hover: color-mix(in srgb, var(--accent) 34%, transparent); --line: color-mix(in srgb, var(--accent) 20%, #3f464b); --edge: color-mix(in srgb, var(--accent) 20%, #8b949a); --field: color-mix(in srgb, var(--accent) 6%, #171b1e); --muted: #c3ccd2; --tint: oklch(from var(--accent) max(l, .8) c h); color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
-form { display: block; padding: 16px; }
-h1 { margin: 0 0 12px; font-size: 14px; font-weight: 600; line-height: 20px; }
-label { display: block; margin-bottom: 4px; color: var(--muted); font-size: 12px; }
-input { display: block; width: 100%; height: 32px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: text; }
-#name { margin-bottom: 10px; }
-#error { margin: 6px 0 0; color: #b3261e; font-size: 12px; line-height: 16px; }
-:root.dark #error { color: #f2b8b5; }
+/* The popup window draws its own shadow and rounded corners, so the page is just the overlay surface. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
+form { display: block; padding: var(--ds-space-200); }
+h1 { margin: 0 0 var(--ds-space-150); font: var(--ds-font-heading-small); }
+label { display: block; margin-bottom: var(--ds-space-050); font: var(--ds-font-body-small); font-weight: var(--ds-font-weight-medium); color: var(--ds-color-text-subtle); }
+input { display: block; width: 100%; height: var(--ds-size-control-field); padding: 0 var(--ds-space-150); border: var(--ds-border-width) solid var(--ds-color-border-input); border-radius: var(--ds-radius-medium); background: var(--ds-color-background-input); user-select: text; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+input:hover { background: var(--ds-color-background-input-hovered); }
+input:focus-visible { outline-offset: -1px; }
+input[aria-invalid=true] { border-color: var(--ds-color-border-danger); }
+#name { margin-bottom: var(--ds-space-150); }
+#error { display: flex; gap: var(--ds-space-050); align-items: flex-start; margin: var(--ds-space-050) 0 0; font: var(--ds-font-body-small); color: var(--ds-color-text-danger); }
+#error svg { margin-block: var(--ds-space-025); } /* icon at body-small size, centred on the first 16px line */
 [hidden] { display: none !important; }
-.actions { margin-top: 14px; }
-.actions { display: flex; justify-content: flex-end; gap: 8px; }
-button { height: 32px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: var(--bar); color: inherit; font: inherit; transition: background-color .12s ease-out; }
-button:hover { background: var(--hover); }
-#done { border-color: var(--fill); background: var(--fill); color: #fff; }
-#done:hover { background: #085770; }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-@media (prefers-reduced-motion: no-preference) { body { animation: appear .12s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(-4px); } } }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+.actions { display: flex; gap: var(--ds-space-100); margin-top: var(--ds-space-200); }
+button { height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral); font-weight: var(--ds-font-weight-medium); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover { background: var(--ds-color-background-neutral-hovered); }
+button:active { background: var(--ds-color-background-neutral-pressed); }
+#remove { margin-right: auto; } /* destructive action sits apart from Save */
+#done { background: var(--ds-color-background-brand-bold); color: var(--ds-color-text-inverse); }
+#done:hover { background: var(--ds-color-background-brand-bold-hovered); }
+#done:active { background: var(--ds-color-background-brand-bold-pressed); }
+@media (prefers-reduced-motion: no-preference) { body { animation: appear var(--ds-motion-duration-short4) var(--ds-motion-easing-standard-decelerate); } @keyframes appear { from { opacity: 0; transform: translateY(var(--ds-space-negative-050)); } } }
 </style>
-<form id="sheet">
+<!--ICONS-->
+<form id="sheet" role="dialog" aria-labelledby="heading">
   <h1 id="heading"></h1>
   <label for="name">Name</label>
-  <input id="name" type="text" maxlength="300" spellcheck="false">
+  <input id="name" type="text" maxlength="300" spellcheck="false" autocomplete="off">
   <label for="url">Link</label>
-  <input id="url" type="text" spellcheck="false" aria-describedby="error">
-  <p id="error" role="alert" hidden>Enter a web address, such as example.com</p>
+  <input id="url" type="text" inputmode="url" spellcheck="false" autocomplete="off" aria-describedby="error">
+  <p id="error" role="alert" hidden><svg class="i small" aria-hidden="true"><use href="#i-warn"></use></svg><span>Enter a web address, such as example.com</span></p>
   <div class="actions">
-    <button id="remove" type="button">Remove</button>
-    <button id="done">Done</button>
+    <button id="remove" type="button">Remove bookmark</button>
+    <button id="done">Save</button>
   </div>
 </form>
 <script>
@@ -48,10 +48,15 @@ const leave = (cmd, extra) => { if (!gone) { gone = true; send(cmd, extra); } };
 const fields = () => ({value: $('name').value, url: $('url').value});
 const save = () => leave('bookmark_save', fields());
 const fit = () => send('bookmark_size', {value: $('sheet').offsetHeight});
-function badLink() {
-  $('error').hidden = false;
+function showError(on) {
+  if ($('error').hidden === !on) return;
+  $('error').hidden = !on;
+  if (on) $('url').setAttribute('aria-invalid', 'true'); else $('url').removeAttribute('aria-invalid');
   fit();
-  $('url').setAttribute('aria-invalid', 'true');
+}
+// Rust has the final say (web_address); it calls this when Save meets a link it can't use.
+function badLink() {
+  showError(true);
   $('url').focus();
 }
 function render(state) {
@@ -64,7 +69,10 @@ function render(state) {
   $('name').select();
   fit();
 }
-$('sheet').onsubmit = e => { e.preventDefault(); $('error').hidden = true; send('bookmark_save', {...fields(), strict: true}); };
+// Inline check on leaving the field: a blank link or one with spaces can never be a web address.
+$('url').onblur = () => { const v = $('url').value.trim(); if (!v || /\s/.test(v)) showError(true); };
+$('url').oninput = () => showError(false); // rechecked on Save
+$('sheet').onsubmit = e => { e.preventDefault(); showError(false); send('bookmark_save', {...fields(), strict: true}); };
 $('remove').onclick = () => leave('bookmark_remove');
 addEventListener('keydown', e => { if (e.key === 'Escape') leave('bookmark_close'); });
 // Clicking elsewhere keeps what was typed. The delay rides out focus moving between this window and its page.

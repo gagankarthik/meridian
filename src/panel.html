@@ -2,208 +2,275 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:">
-<title>Riffle</title>
+<title>Meridian</title>
 <style>
-:root { --accent: #0b6e8f; --strip: color-mix(in srgb, var(--accent) 9%, #eef1f4); --page: color-mix(in srgb, var(--accent) 3%, #f6f8fa); --bar: #ffffff; --ink: #14212b; --hover: color-mix(in srgb, var(--accent) 18%, transparent); --line: color-mix(in srgb, var(--accent) 18%, #d5dade); --edge: color-mix(in srgb, var(--accent) 30%, #6d7478); --field: color-mix(in srgb, var(--accent) 6%, #f5f7f9); --muted: #46555f; --off: #6b7780; --track: #8a959c; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) min(l, .45) c h); --shadow: 0 1px 2px rgb(16 40 60 / .10), 0 6px 18px rgb(16 40 60 / .10); color-scheme: light; }
-:root.dark { --strip: color-mix(in srgb, var(--accent) 8%, #15191c); --page: color-mix(in srgb, var(--accent) 3%, #1a1e21); --bar: color-mix(in srgb, var(--accent) 9%, #262b2f); --ink: #edf1f4; --hover: color-mix(in srgb, var(--accent) 34%, transparent); --line: color-mix(in srgb, var(--accent) 20%, #3f464b); --edge: color-mix(in srgb, var(--accent) 20%, #8b949a); --field: color-mix(in srgb, var(--accent) 6%, #171b1e); --muted: #c3ccd2; --off: #a8b2b9; --track: #8b949a; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) max(l, .8) c h); --shadow: 0 1px 2px rgb(0 0 0 / .40), 0 8px 22px rgb(0 0 0 / .35); color-scheme: dark; }
-* { box-sizing: border-box; }
-svg.i { width: 18px; height: 18px; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-html, body { margin: 0; height: 100%; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; }
-body { display: flex; }
-nav { flex: none; display: flex; flex-direction: column; gap: 4px; width: 220px; padding: 16px 12px; background: var(--strip); overflow-y: auto; position: relative; z-index: 1; }
-#brand { display: flex; align-items: center; gap: 10px; padding: 4px 12px 16px; font-size: 18px; font-weight: 600; }
-#brand svg { width: 28px; height: 28px; flex: none; }
-nav button { flex: none; display: flex; align-items: center; gap: 12px; width: 100%; height: 36px; padding: 0 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; }
-nav button:hover { background: var(--hover); }
-nav button[aria-current=page], nav button[aria-current=page]:hover { background: var(--hover); color: var(--ink); font-weight: 600; }
-nav button[aria-current=page] svg.i { color: var(--tint); }
-#done { margin-top: auto; }
-.nav-label { flex: none; margin: 16px 0 4px; padding: 0 12px; color: var(--muted); font-size: 12px; line-height: 16px; font-weight: 600; }
-main { flex: 1; min-width: 0; overflow-y: auto; padding: 28px; background: var(--page); }
-main > * { max-width: 720px; margin-inline: auto; }
-h1 { font-size: 26px; font-weight: 600; margin: 0 0 20px; }
-.head { display: flex; align-items: center; gap: 8px; margin-bottom: 12px; }
-input[type=search], input[type=text], input[type=number], select { height: 32px; padding: 0 10px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: inherit; font: inherit; }
-input[type=search] { flex: 1; min-width: 0; }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-button.plain { height: 32px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; font: inherit; }
-button.plain:hover { background: var(--hover); }
-.row { display: flex; align-items: center; border-bottom: 1px solid var(--line); }
-.open { flex: 1; min-width: 0; padding: 8px 6px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.open:hover { background: var(--strip); }
-.open span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sub { font-size: 12px; line-height: 16px; color: var(--muted); overflow-wrap: anywhere; }
-.remove { flex: none; width: 32px; height: 32px; border: 0; border-radius: 50%; background: none; color: inherit; display: grid; place-items: center; }
-.remove:hover { background: var(--hover); }
-.empty { color: var(--muted); }
-.field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 8px 24px; padding: 12px 0; border-bottom: 1px solid var(--line); }
-.field label { flex: 1 1 240px; }
-.field .sub { display: block; }
-.field input[type=text], .field select { width: 280px; max-width: 100%; }
-.field input[type=number] { width: 80px; }
-input[type=checkbox] { width: 18px; height: 18px; accent-color: var(--accent); }
-input::placeholder { color: var(--muted); opacity: 1; }
-input[type=color] { width: 48px; height: 32px; padding: 2px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); }
-#mark-form { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
-#mark-form input { flex: 1 1 180px; min-width: 0; }
-.error { flex-basis: 100%; margin: 0; font-weight: 600; }
-.remove:disabled { color: var(--off); }
-/* Dropdowns, toggles, stepper, swatches and confirm dialog: Riffle's own, so they follow the theme. */
-.pick { position: relative; width: 280px; max-width: 100%; }
-.pick-button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: 32px; padding: 0 8px 0 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: inherit; font: inherit; text-align: left; }
-.pick-button:hover { background: var(--hover); }
-.pick-list { position: absolute; z-index: 2; top: 36px; left: 0; right: 0; padding: 4px 0; border: 1px solid var(--edge); border-radius: 8px; background: var(--bar); }
-.pick-list button { display: block; width: 100%; height: 32px; padding: 0 12px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-.pick-list button:hover, .pick-list button:focus { background: var(--hover); outline: none; }
-.pick-list button[aria-selected=true] { font-weight: 500; }
-input[type=checkbox] { appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0; border: 1px solid var(--edge); border-radius: 10px; background: var(--bar); }
-input[type=checkbox]::before { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--edge); transition: transform .12s ease-out; }
-input[type=checkbox]:checked { border-color: var(--fill); background: var(--fill); }
-input[type=checkbox]:checked::before { background: #fff; transform: translateX(16px); }
-.stepper { display: flex; align-items: center; gap: 4px; }
-.stepper button { display: grid; place-items: center; width: 32px; height: 32px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; }
-.stepper button:hover { background: var(--hover); }
-.stepper svg.i { width: 14px; height: 14px; }
-.stepper input { width: 48px !important; padding: 0 !important; text-align: center; appearance: textfield; font-variant-numeric: tabular-nums; }
-.stepper input::-webkit-inner-spin-button { appearance: none; }
-.swatches { display: flex; align-items: center; gap: 8px; }
-.swatch { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; }
-.swatch[aria-pressed=true] { box-shadow: 0 0 0 2px var(--bar), 0 0 0 4px var(--ink); }
-input[type=color]::-webkit-color-swatch-wrapper { padding: 0; }
-input[type=color]::-webkit-color-swatch { border: 0; border-radius: 2px; }
-#confirm { position: fixed; z-index: 3; inset: 0; display: grid; place-items: center; padding: 16px; background: rgb(0 0 0 / .45); }
-#confirm-box { width: min(400px, 100%); padding: 24px; border: 1px solid var(--edge); border-radius: 12px; background: var(--bar); }
-#confirm-box h2 { margin: 0 0 8px; font-size: 16px; font-weight: 500; }
-#confirm-box p { margin: 0 0 24px; color: var(--muted); line-height: 20px; }
-#confirm-actions { display: flex; justify-content: flex-end; gap: 8px; }
-#confirm-yes { border-color: #c42b1c; background: #c42b1c; color: #fff; }
-#confirm-yes:hover { background: #a82315; }
-#sites { flex: 1 1 280px; min-width: 0; }
-.site-row { display: flex; align-items: center; gap: 8px; min-height: 32px; }
-.site-row span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-nav svg.i { flex: none; width: 16px; height: 16px; color: var(--tint); }
-.sec, #rows { margin-bottom: 16px; padding: 4px 20px; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); }
-.sec > .field:last-child, #rows > .row:last-child { border-bottom: 0; }
-.sec h2 { margin: 16px 0 4px; font-size: 13px; font-weight: 600; color: var(--tint); }
-.field label { font-size: 14px; font-weight: 500; }
-.field label[for] { cursor: default; align-self: stretch; }
-.field label .sub { margin-top: 2px; font-weight: 400; }
-.open:hover { background: var(--hover); border-radius: 8px; }
-button.plain:hover { background: var(--hover); }
-button.plain:disabled { color: var(--off); border-color: var(--line); background: none; }
-#make-default:enabled, #mark-save { border-color: var(--fill); background: var(--fill); color: #fff; font-weight: 600; }
-.pick-list, #confirm-box { box-shadow: var(--shadow); }
+:root { color-scheme: light; }
+:root.dark { color-scheme: dark; }
+html, body { height: 100%; }
+body { display: flex; background: var(--ds-elevation-surface); }
 [hidden] { display: none !important; }
-#task-total { margin: -8px 0 20px; color: var(--muted); }
-#task-amount { margin-right: 4px; color: var(--ink); font-size: 28px; font-weight: 600; line-height: 36px; font-variant-numeric: tabular-nums; }
 .hidden-label { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
-#task-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
-#task-table th, #task-table td { height: 40px; padding: 0 12px; text-align: left; border-bottom: 1px solid var(--line); }
-#task-table th:first-child, #task-table td:first-child { padding-left: 0; width: 60%; }
-#task-table th:last-child, #task-table td:last-child { padding-right: 0; width: 96px; }
-#task-table th { height: 32px; color: var(--muted); font-size: 12px; font-weight: 500; border-bottom-color: var(--edge); }
-#task-table .num { text-align: right; font-variant-numeric: tabular-nums; white-space: nowrap; }
-#task-table .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
-#task-table .kind, #task-table .asleep td { color: var(--muted); }
-#task-table .asleep .name { font-weight: 400; }
-#task-table tbody tr:hover td { background: var(--hover); }
-#task-table .many { margin-left: 8px; color: var(--muted); font-size: 12px; font-weight: 400; }
-.lead, .sub-note, .sec-note { color: var(--muted); }
-.sec-note { margin: 12px 0 4px; }
-#rows.by-day { padding: 0; border: 0; background: none; }
-.day { margin: 24px 0 8px; font-size: 14px; font-weight: 600; }
-.day:first-child { margin-top: 4px; }
-.visits { padding: 4px; border: 1px solid var(--line); border-radius: 12px; background: var(--bar); }
-.visit { display: flex; align-items: center; gap: 12px; min-height: 40px; padding: 0 4px 0 12px; border-radius: 8px; }
-.visit:hover { background: var(--hover); }
-.visit time { flex: none; width: 72px; color: var(--muted); font-size: 12px; font-variant-numeric: tabular-nums; white-space: nowrap; }
-.visit-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: 12px; height: 40px; padding: 0; border: 0; background: none; color: inherit; font: inherit; text-align: left; cursor: pointer; }
-.visit-title { min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-weight: 500; }
-.visit-site { flex: none; max-width: 40%; overflow: hidden; color: var(--muted); font-size: 12px; white-space: nowrap; text-overflow: ellipsis; }
-.visit-open:hover .visit-title { text-decoration: underline; }
-.visit .remove { opacity: 0; transition: opacity .12s ease-out; }
-.visit:hover .remove, .visit .remove:focus-visible { opacity: 1; }
-@media (hover: none) { .visit .remove { opacity: 1; } }
-.lead { margin: -8px 0 20px; }
-#ext-status { margin-left: 12px; color: var(--muted); }
-#ext-rows:empty { display: none; }
-#import-note { margin: 0 0 12px; color: var(--muted); }
-.ext-actions { display: flex; align-items: center; gap: 12px; }
-#about-head { display: flex; align-items: center; gap: 16px; padding: 16px 0; border-bottom: 1px solid var(--line); }
-#about-head strong { display: block; font-size: 20px; }
-.about-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 8px; }
-:root { --strip: #fff; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #fff; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #202124; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #292a2d; }
-nav { box-shadow: inset -1px 0 0 var(--line); }
-nav button[aria-current=page], nav button[aria-current=page]:hover { background: #eceef0; font-weight: 500; }
-:root.dark nav button[aria-current=page], :root.dark nav button[aria-current=page]:hover { background: #3c4043; }
-nav button:hover { background: #f1f3f4; }
-:root.dark nav button:hover { background: #2f3134; }
-nav svg.i, nav button[aria-current=page] svg.i { color: var(--muted); }
-#brand svg { color: inherit; }
-input[type=checkbox] { width: 40px; height: 22px; border: 0; border-radius: 11px; background: var(--edge); }
-input[type=checkbox]::before { top: 3px; left: 3px; width: 16px; height: 16px; background: #fff; }
-input[type=checkbox]:checked { background: var(--fill); }
-input[type=checkbox]:checked::before { transform: translateX(18px); }
-.fav { flex: none; position: relative; width: 16px; height: 16px; color: var(--muted); }
-.fav svg.i { width: 16px; height: 16px; }
+
+/* Side nav */
+nav { flex: none; display: flex; flex-direction: column; gap: var(--ds-space-025); width: 240px; padding: var(--ds-space-150) var(--ds-space-100); overflow-y: auto; background: var(--ds-elevation-surface-sunken); border-right: var(--ds-border-width) solid var(--ds-color-border); }
+#brand { flex: none; display: flex; align-items: center; gap: var(--ds-space-100); height: 48px; margin-bottom: var(--ds-space-100); padding: 0 var(--ds-space-100); font: var(--ds-font-heading-small); }
+#brand svg { width: 24px; height: 24px; flex: none; }
+nav button { position: relative; flex: none; display: flex; align-items: center; gap: var(--ds-space-100); width: 100%; height: var(--ds-size-control-default); padding: 0 var(--ds-space-100); border: 0; border-radius: var(--ds-radius-small); background: none; color: var(--ds-color-text-subtle); text-align: left; outline-offset: -2px; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+nav button svg.i { color: var(--ds-color-icon-subtle); }
+nav button:hover { background: var(--ds-color-background-neutral-subtle-hovered); color: var(--ds-color-text); }
+nav button:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+nav button[aria-current=page] { background: var(--ds-color-background-selected); color: var(--ds-color-text-selected); font-weight: var(--ds-font-weight-medium); }
+nav button[aria-current=page]:hover { background: var(--ds-color-background-selected-hovered); }
+nav button[aria-current=page] svg.i { color: var(--ds-color-icon-selected); }
+nav button[aria-current=page]::before { content: ""; position: absolute; left: 0; top: var(--ds-space-075); bottom: var(--ds-space-075); width: var(--ds-border-width-selected); border-radius: var(--ds-radius-full); background: var(--ds-color-border-selected); }
+.nav-label { flex: none; margin: var(--ds-space-200) 0 var(--ds-space-050); padding: 0 var(--ds-space-100); color: var(--ds-color-text-subtlest); font: var(--ds-font-heading-xxsmall); }
+#done { margin-top: auto; }
+
+/* Content */
+main { flex: 1; min-width: 0; overflow-y: auto; padding: var(--ds-space-500); background: var(--ds-elevation-surface); }
+main > * { max-width: 720px; margin-inline: auto; }
+h1 { margin: 0 0 var(--ds-space-300); font: var(--ds-font-heading-large); }
+.head { display: flex; align-items: center; gap: var(--ds-space-100); margin-bottom: var(--ds-space-200); }
+.lead, .sub-note, .empty { color: var(--ds-color-text-subtle); }
+.lead { margin: 0 0 var(--ds-space-300); }
+.sub { display: block; font: var(--ds-font-body-small); color: var(--ds-color-text-subtle); overflow-wrap: anywhere; }
+
+/* Fields and buttons */
+input[type=search], input[type=text], input[type=number] { height: var(--ds-size-control-field); padding: 0 var(--ds-space-150); border: var(--ds-border-width) solid var(--ds-color-border-input); border-radius: var(--ds-radius-medium); background: var(--ds-color-background-input); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+input[type=search]:hover, input[type=text]:hover, input[type=number]:hover { background: var(--ds-color-background-input-hovered); }
+input:focus-visible { outline-offset: -1px; }
+input::placeholder { color: var(--ds-color-text-subtlest); opacity: 1; }
+input[aria-invalid=true] { border-color: var(--ds-color-border-danger); }
+input[type=search] { flex: 1; min-width: 0; }
+button.plain { flex: none; height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: var(--ds-border-width) solid var(--ds-color-border); border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral-subtle); font-weight: var(--ds-font-weight-medium); white-space: nowrap; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button.plain:hover { background: var(--ds-color-background-neutral-subtle-hovered); }
+button.plain:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+button.plain:disabled { color: var(--ds-color-text-disabled); border-color: var(--ds-color-border-disabled); background: none; }
+#mark-new, #mark-save, #make-default { border-color: transparent; background: var(--ds-color-background-brand-bold); color: var(--ds-color-text-inverse); }
+#mark-new:hover, #mark-save:hover, #make-default:hover { background: var(--ds-color-background-brand-bold-hovered); }
+#mark-new:active, #mark-save:active, #make-default:active { background: var(--ds-color-background-brand-bold-pressed); }
+.head button.plain { height: var(--ds-size-control-field); }
+.remove { flex: none; display: grid; place-items: center; width: var(--ds-size-control-default); height: var(--ds-size-control-default); border: 0; border-radius: var(--ds-radius-medium); background: none; color: var(--ds-color-icon-subtle); }
+.remove:hover { background: var(--ds-color-background-neutral-subtle-hovered); color: var(--ds-color-icon); }
+.remove:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+.remove:disabled { color: var(--ds-color-icon-disabled); background: none; }
+
+/* Settings rows: label and description on the left, control on the right */
+/* Settings page: sticky search row, page header, then each run of rows grouped into a card (cards are made in script) */
+main:has(> #settings:not([hidden])) { padding-top: 0; }
+#set-head { position: sticky; z-index: var(--ds-z-navigation); top: 0; display: flex; padding: var(--ds-space-300) 0 var(--ds-space-200); margin-bottom: var(--ds-space-100); background: var(--ds-elevation-surface); box-shadow: 0 var(--ds-border-width) 0 transparent; transition: box-shadow var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+#set-head.stuck { box-shadow: 0 var(--ds-border-width) 0 var(--ds-color-border); }
+.search-box { position: relative; display: flex; flex: 1; }
+.search-box svg.i { position: absolute; left: var(--ds-space-150); top: 50%; transform: translateY(-50%); color: var(--ds-color-icon-subtle); }
+.search-box input[type=search] { padding-left: var(--ds-space-500); }
+#sec-title { margin-bottom: var(--ds-space-050); }
+#sec-desc { margin: 0 0 var(--ds-space-400); color: var(--ds-color-text-subtle); }
+.sec h2 { margin: 0 0 var(--ds-space-100); font: var(--ds-font-heading-small); }
+.sec-note { margin: 0 0 var(--ds-space-100); color: var(--ds-color-text-subtle); }
+.card { margin-bottom: var(--ds-space-400); padding-inline: var(--ds-space-200); border: var(--ds-border-width) solid var(--ds-color-border); border-radius: var(--ds-radius-large); background: var(--ds-elevation-surface); }
+.field { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-100) var(--ds-space-400); min-height: 56px; padding: var(--ds-space-200) 0; }
+.card > .field:not([hidden], .miss) ~ .field:not([hidden], .miss) { border-top: var(--ds-border-width) solid var(--ds-color-border); }
+.field label { flex: 1 1 240px; align-self: center; }
+.field label .sub { margin-top: var(--ds-space-050); }
+.field label:has(> svg.i) { display: grid; grid-template-columns: 16px 1fr; column-gap: var(--ds-space-150); align-items: start; }
+.field label > svg.i { grid-row: span 2; margin-top: var(--ds-space-025); color: var(--ds-color-icon-subtle); }
+.field label:has(> svg.i) > .sub { grid-column: 2; }
+.field .go { color: var(--ds-color-icon-subtle); transform: rotate(-90deg); }
+/* Searching: every section shows, each card names where it lives, rows that don't match hide */
+.searching .field.miss, .searching .sec h2, .searching .sec-note, .searching #about-head, .searching .card:not(:has(> .field:not(.miss, [hidden]))) { display: none; }
+.searching .card::before { content: attr(data-where); display: block; padding-top: var(--ds-space-150); color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); }
+.field input[type=text], .pick { width: 280px; max-width: 100%; }
+
+/* Bookmark form */
+#mark-form { display: flex; flex-wrap: wrap; align-items: flex-end; gap: var(--ds-space-150); margin-bottom: var(--ds-space-200); padding: var(--ds-space-200); border: var(--ds-border-width) solid var(--ds-color-border); border-radius: var(--ds-radius-large); background: var(--ds-elevation-surface-sunken); }
+#mark-form label { display: flex; flex-direction: column; gap: var(--ds-space-050); flex: 1 1 180px; min-width: 0; font-weight: var(--ds-font-weight-medium); }
+#mark-form button { height: var(--ds-size-control-field); }
+.error { display: flex; align-items: center; gap: var(--ds-space-075); flex-basis: 100%; margin: 0; color: var(--ds-color-text-danger); }
+.error svg.i { color: var(--ds-color-icon-danger); }
+
+/* Plain selects in settings rows (e.g. Toolbar icons): the field look, with the engine's own arrow in the theme's colours */
+.field select { flex: none; min-width: 176px; height: var(--ds-size-control-default); padding: 0 var(--ds-space-100); border: var(--ds-border-width) solid var(--ds-color-border-input); border-radius: var(--ds-radius-medium); background: var(--ds-color-background-input); color: var(--ds-color-text); font: var(--ds-font-body); cursor: pointer; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+.field select:hover { background: var(--ds-color-background-input-hovered); }
+.field select:focus-visible { outline-offset: -1px; }
+
+/* Dropdown over a hidden select */
+.pick { position: relative; }
+.pick-button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--ds-size-control-field); padding: 0 var(--ds-space-100) 0 var(--ds-space-150); border: var(--ds-border-width) solid var(--ds-color-border-input); border-radius: var(--ds-radius-medium); background: var(--ds-color-background-input); text-align: left; }
+.pick-button:hover { background: var(--ds-color-background-input-hovered); }
+.pick-button svg.i { color: var(--ds-color-icon-subtle); transition: transform var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+.pick-button[aria-expanded=true] svg.i { transform: rotate(180deg); }
+.pick-list { position: absolute; z-index: var(--ds-z-popup); top: calc(100% + var(--ds-space-050)); left: 0; right: 0; padding: var(--ds-space-050) 0; border-radius: var(--ds-radius-large); background: var(--ds-elevation-surface-overlay); box-shadow: var(--ds-elevation-shadow-overlay); }
+.pick-list button { display: flex; align-items: center; justify-content: space-between; width: 100%; height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; background: none; text-align: left; outline-offset: -2px; }
+.pick-list button:hover, .pick-list button:focus { background: var(--ds-elevation-surface-overlay-hovered); }
+.pick-list button[aria-selected=true] { color: var(--ds-color-text-selected); font-weight: var(--ds-font-weight-medium); }
+.pick-list button[aria-selected=true]::after { content: "\2713"; }
+
+/* Theme choice: three mini windows drawn in each theme's own tokens (data-theme) */
+.tiles { display: flex; flex-wrap: wrap; gap: var(--ds-space-200); }
+.tile { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-100); padding: 0; border: 0; border-radius: var(--ds-radius-medium); background: none; color: var(--ds-color-text-subtle); }
+.tile[aria-checked=true] { color: var(--ds-color-text); font-weight: var(--ds-font-weight-medium); }
+.tile-art { position: relative; display: block; width: 96px; height: 64px; overflow: hidden; border-radius: var(--ds-radius-medium); box-shadow: 0 0 0 var(--ds-border-width) var(--ds-color-border-input); transition: box-shadow var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+.tile[aria-checked=true] .tile-art { box-shadow: 0 0 0 var(--ds-border-width-selected) var(--ds-color-border-selected); }
+.tile-win { position: absolute; inset: 0; display: flex; flex-direction: column; gap: var(--ds-space-050); padding: var(--ds-space-100); background: var(--ds-elevation-surface-sunken); }
+.tile-win + .tile-win { clip-path: polygon(100% 0, 100% 100%, 0 100%); }
+.tile-win span:first-child { height: 6px; width: 50%; border-radius: var(--ds-radius-full); background: var(--ds-color-background-neutral-bold); }
+.tile-win span + span { flex: 1; border-radius: var(--ds-radius-small); background: var(--ds-elevation-surface-raised); box-shadow: var(--ds-elevation-shadow-raised); }
+.tile-check { position: absolute; top: var(--ds-space-050); right: var(--ds-space-050); display: none; place-items: center; width: 16px; height: 16px; border-radius: var(--ds-radius-full); background: var(--ds-color-background-brand-bold); color: var(--ds-color-icon-inverse); }
+.tile[aria-checked=true] .tile-check { display: grid; }
+.tile-check svg.i, .swatch svg.i { width: 12px; height: 12px; stroke-width: 2; }
+
+
+/* Number stepper */
+.stepper { display: flex; align-items: center; gap: var(--ds-space-050); }
+.stepper button { display: grid; place-items: center; width: var(--ds-size-control-field); height: var(--ds-size-control-field); border: var(--ds-border-width) solid var(--ds-color-border); border-radius: var(--ds-radius-medium); background: none; }
+.stepper button:hover { background: var(--ds-color-background-neutral-subtle-hovered); }
+.stepper button:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+.stepper input { width: 56px; padding: 0; text-align: center; appearance: textfield; font-variant-numeric: tabular-nums; }
+.stepper input::-webkit-inner-spin-button { appearance: none; }
+
+/* Accent swatches: 24px dots, the ring marks the chosen one */
+.swatches { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-100); }
+.swatch { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--ds-radius-full); box-shadow: inset 0 0 0 var(--ds-border-width) var(--ds-color-border); }
+.swatch[aria-pressed=true], input[type=color].chosen { box-shadow: 0 0 0 var(--ds-border-width-selected) var(--ds-elevation-surface), 0 0 0 var(--ds-space-050) var(--ds-color-border-selected); }
+.swatch span { display: none; color: var(--ds-color-icon-inverse); }
+.swatch[aria-pressed=true] span { display: contents; }
+#accent-name { min-width: 56px; margin-left: var(--ds-space-050); color: var(--ds-color-text-subtle); }
+/* The custom colour input is the last swatch: a ring of the brand palette until a custom colour is chosen */
+input[type=color] { width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--ds-radius-full); background: conic-gradient(var(--ds-color-illustration-blue), var(--ds-color-illustration-purple), var(--ds-color-illustration-saffron), var(--ds-color-illustration-lime), var(--ds-color-illustration-blue)); cursor: pointer; }
+input[type=color]::-webkit-color-swatch-wrapper { padding: var(--ds-space-050); }
+input[type=color]::-webkit-color-swatch { border: 0; border-radius: var(--ds-radius-full); opacity: 0; }
+input[type=color].chosen::-webkit-color-swatch { opacity: 1; }
+
+/* Site exceptions */
+#sites { flex: 1 1 280px; min-width: 0; }
+.site-row { display: flex; align-items: center; gap: var(--ds-space-100); min-height: var(--ds-size-control-field); }
+.site-row span:first-child { flex: 1; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* Lists: 40px rows, actions show on hover and on keyboard focus */
+.row, .visit { display: flex; align-items: center; gap: var(--ds-space-150); min-height: 40px; margin-inline: var(--ds-space-negative-100); padding: 0 var(--ds-space-050) 0 var(--ds-space-100); border-radius: var(--ds-radius-medium); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+.row:hover, .visit:hover { background: var(--ds-color-background-neutral-subtle-hovered); }
+.open { flex: 1; min-width: 0; padding: var(--ds-space-050) 0; border: 0; background: none; text-align: left; outline-offset: -2px; }
+.open span { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.row .remove, .visit .remove { opacity: 0; transition: opacity var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+.row:hover .remove, .visit:hover .remove, .row:focus-within .remove, .visit:focus-within .remove { opacity: 1; }
+@media (hover: none) { .row .remove, .visit .remove { opacity: 1; } }
+.row .remove.live { opacity: 1; } /* Pause and Cancel stay in view while a download runs */
+.dl-bar { height: 4px; margin-top: var(--ds-space-075); overflow: hidden; border-radius: var(--ds-radius-full); background: var(--ds-color-background-neutral); }
+.dl-bar > span { display: block; height: 100%; background: var(--ds-color-background-brand-bold); transition: width var(--ds-motion-duration-short3) linear; }
+.dl-bar.paused > span { background: var(--ds-color-background-neutral-bold); }
+:root.calm .dl-bar > span { transition: none; }
+@media (prefers-reduced-motion: reduce) { .dl-bar > span { transition: none; } }
+.day { margin: var(--ds-space-300) 0 var(--ds-space-050); font: var(--ds-font-heading-xsmall); color: var(--ds-color-text-subtle); }
+.day:first-child { margin-top: 0; }
+.visit time { flex: none; width: 64px; color: var(--ds-color-text-subtlest); font: var(--ds-font-body-small); font-variant-numeric: tabular-nums; white-space: nowrap; }
+.visit-open { flex: 1; min-width: 0; display: flex; align-items: center; gap: var(--ds-space-150); height: 40px; padding: 0; border: 0; background: none; text-align: left; outline-offset: -2px; }
+.visit-title { flex: 1; min-width: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.visit-site { flex: none; max-width: 30%; overflow: hidden; color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); white-space: nowrap; text-overflow: ellipsis; }
+.fav { flex: none; position: relative; width: 16px; height: 16px; color: var(--ds-color-icon-subtle); }
 .fav img { position: absolute; inset: 0; width: 16px; height: 16px; }
-.nothing { display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 72px 24px; text-align: center; }
-.nothing svg.i { width: 32px; height: 32px; margin-bottom: 12px; color: var(--muted); stroke-width: 1.5; }
-.nothing strong { font-size: 15px; font-weight: 600; }
-.nothing span { color: var(--muted); }
-#task-table { font-size: 13px; }
-#task-table th, #task-table td { height: 40px; padding: 0 16px 0 0; }
-#task-table th { height: 32px; }
-#task-table th, #task-table td { box-sizing: border-box; }
+/* Empty states: a decorative spot illustration in the illustration palette, title, one line, at most one action */
+.nothing { display: flex; flex-direction: column; align-items: center; gap: var(--ds-space-050); padding: var(--ds-space-800) var(--ds-space-300); text-align: center; }
+.art { position: relative; width: 120px; height: 80px; margin-bottom: var(--ds-space-200); }
+.art svg:first-child { width: 120px; height: 80px; }
+.art svg.i { position: absolute; left: 42px; top: 28px; width: 24px; height: 24px; color: var(--ds-elevation-surface); }
+.nothing h2 { margin: 0; font: var(--ds-font-heading-small); }
+.nothing p { margin: 0; color: var(--ds-color-text-subtle); }
+.nothing button.plain { margin-top: var(--ds-space-200); }
+
+/* More actions menu on bookmark rows */
+.row { position: relative; }
+.row .more { opacity: 1; }
+.menu { position: absolute; z-index: var(--ds-z-popup); top: calc(100% - var(--ds-space-050)); right: var(--ds-space-050); min-width: 160px; padding: var(--ds-space-050) 0; border-radius: var(--ds-radius-large); background: var(--ds-elevation-surface-overlay); box-shadow: var(--ds-elevation-shadow-overlay); }
+.menu button { display: flex; align-items: center; gap: var(--ds-space-100); width: 100%; height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; background: none; text-align: left; outline-offset: -2px; }
+.menu button svg.i { color: var(--ds-color-icon-subtle); }
+.menu button:hover, .menu button:focus { background: var(--ds-elevation-surface-overlay-hovered); }
+.menu button:disabled { color: var(--ds-color-text-disabled); background: none; }
+.menu button:disabled svg.i { color: var(--ds-color-icon-disabled); }
+
+/* Flags: bottom left, newest at the bottom; each one offers Undo before its delete goes through */
+#flags { position: fixed; z-index: var(--ds-z-flag); left: var(--ds-space-300); bottom: var(--ds-space-300); display: flex; flex-direction: column; gap: var(--ds-space-100); width: min(400px, calc(100vw - 2 * var(--ds-space-300))); }
+.flag { display: grid; grid-template-columns: 24px 1fr auto; align-items: start; column-gap: var(--ds-space-200); padding: var(--ds-space-200); border-radius: var(--ds-radius-large); background: var(--ds-elevation-surface-overlay); box-shadow: var(--ds-elevation-shadow-overlay); }
+.flag > svg.i { margin: var(--ds-space-025) 0 0 var(--ds-space-050); color: var(--ds-color-icon-success); }
+.flag strong { display: block; font-weight: var(--ds-font-weight-bold); }
+.flag .sub { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.flag .undo { grid-column: 2; justify-self: start; margin-top: var(--ds-space-100); padding: 0; border: 0; background: none; color: var(--ds-color-link); font-weight: var(--ds-font-weight-medium); }
+.flag .undo:hover { text-decoration: underline; }
+.flag .remove { grid-column: 3; grid-row: 1; margin: calc(-1 * var(--ds-space-050)); }
+#import-row { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-100); margin-top: var(--ds-space-300); padding-top: var(--ds-space-200); border-top: var(--ds-border-width) solid var(--ds-color-border); color: var(--ds-color-text-subtle); }
+#import-row span { margin-right: auto; }
+#import-note { flex-basis: 100%; margin: 0; }
+#saved-groups { margin-top: var(--ds-space-300); padding-top: var(--ds-space-200); border-top: var(--ds-border-width) solid var(--ds-color-border); scroll-margin-top: var(--ds-space-200); }
+#saved-groups h2 { margin: 0 0 var(--ds-space-100); font: var(--ds-font-heading-xsmall); color: var(--ds-color-text-subtle); }
+#saved-groups .empty { margin: 0; color: var(--ds-color-text-subtle); }
+/* The chip's fill is GROUP_COLORS data, like the tab strip's group labels. */
+.chip { flex: none; width: 12px; height: 12px; border-radius: var(--ds-radius-full); }
+
+/* Extensions */
+#ext-status { margin-left: var(--ds-space-150); color: var(--ds-color-text-subtle); }
+#ext-rows:empty { display: none; }
+.ext-actions { display: flex; align-items: center; gap: var(--ds-space-150); }
+
+/* Task manager */
+#task-total { margin: 0 0 var(--ds-space-300); color: var(--ds-color-text-subtle); }
+#task-amount { margin-right: var(--ds-space-050); color: var(--ds-color-text); font: var(--ds-font-metric-medium); font-variant-numeric: tabular-nums; }
+#task-table { width: 100%; table-layout: fixed; border-collapse: collapse; }
+#task-table th, #task-table td { height: 40px; padding: 0 var(--ds-space-200) 0 0; text-align: left; border-bottom: var(--ds-border-width) solid var(--ds-color-border); }
+#task-table th { height: var(--ds-size-control-default); color: var(--ds-color-text-subtle); font: var(--ds-font-heading-xxsmall); }
 #task-table th:first-child, #task-table td:first-child { width: 50%; }
 #task-table th:nth-child(2), #task-table td:nth-child(2) { width: 25%; }
 #task-table th:last-child, #task-table td:last-child { width: 25%; padding-right: 0; text-align: right; }
-#task-table .name { font-weight: 400; }
-#task-table .loading { color: var(--muted); text-align: center; height: 120px; }
-/* One page style: flat on the page, 4px spacing steps, one row height for lists, one for settings. */
-main { padding: 32px 40px; background: var(--bar); }
-main > * { max-width: 760px; }
-h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
-.head { gap: 8px; margin-bottom: 16px; }
-.head input[type=search], .head button.plain { height: 36px; }
-.sec, #rows { margin: 0; padding: 0; border: 0; border-radius: 0; background: none; }
-.sec h2 { margin: 32px 0 4px; font-size: 14px; line-height: 20px; color: var(--ink); }
-#sec-general > h2:first-child { margin-top: 0; }
-.sec-note { margin: 0 0 8px; }
-.field { gap: 8px 32px; min-height: 56px; padding: 8px 0; }
-.field label { font-weight: 400; }
-.field label[for] { align-self: center; }
-.field .sub { margin-top: 2px; font-size: 12px; line-height: 16px; }
-.field input[type=text], .field select, .pick { width: 240px; }
-/* Lists */
-.row, .visit { gap: 8px; min-height: 44px; margin-inline: -8px; padding: 0 4px 0 8px; border: 0; border-radius: 8px; }
-.row:hover, .visit:hover { background: var(--hover); }
-.open { padding: 4px 0; }
-.open:hover { background: none; }
-.row .remove, .visit .remove { opacity: 0; }
-.row:hover .remove, .visit:hover .remove, .row .remove:focus-visible, .visit .remove:focus-visible { opacity: 1; }
-@media (hover: none) { .row .remove, .visit .remove { opacity: 1; } }
-.visits { padding: 0; border: 0; border-radius: 0; background: none; }
-.day { margin: 24px 0 4px; font-size: 13px; line-height: 20px; color: var(--muted); }
-.day:first-child { margin-top: 0; }
-.visit-title { flex: 1; font-weight: 400; }
-.visit-site { max-width: 30%; }
-.visit time { width: 64px; }
-.visit-open:hover .visit-title { text-decoration: none; }
-#mark-form { margin-bottom: 16px; padding: 12px; border-radius: 8px; background: var(--strip); }
-#mark-new { border-color: var(--fill); background: var(--fill); color: #fff; font-weight: 600; white-space: nowrap; }
-#mark-new:hover { background: var(--fill); }
-#import-row { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin-top: 24px; color: var(--muted); }
-#import-row span { margin-right: auto; }
-#import-note { flex-basis: 100%; margin: 0; }
-@media (max-width: 640px) { .visit-site { display: none; } .visit time { width: 60px; } .visit { gap: 8px; } }
-@media (max-width: 560px) { nav { width: 128px; } main { padding: 16px; } .field input[type=text], .field select, .pick { width: 100%; } }
-@media (prefers-reduced-motion: no-preference) { body { animation: appear .12s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(-4px); } } }
+#task-table .num { font-variant-numeric: tabular-nums; white-space: nowrap; }
+#task-table .name { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+#task-table .kind, #task-table .asleep td { color: var(--ds-color-text-subtle); }
+#task-table tbody tr:hover td { background: var(--ds-color-background-neutral-subtle-hovered); }
+#task-table .many { margin-left: var(--ds-space-100); color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); }
+#task-table .loading { height: 120px; color: var(--ds-color-text-subtle); text-align: center; }
+
+/* About */
+#about-head { display: flex; flex-wrap: wrap; align-items: center; gap: var(--ds-space-200); padding: var(--ds-space-300) var(--ds-space-200); }
+#about-head > svg { flex: none; width: 48px; height: 48px; }
+#about-head > div { flex: 1 1 200px; }
+#about-head strong { display: flex; align-items: center; gap: var(--ds-space-100); font: var(--ds-font-heading-medium); }
+.lozenge { padding: 0 var(--ds-space-050); border-radius: var(--ds-radius-small); font: var(--ds-font-body-small); font-weight: var(--ds-font-weight-bold); }
+.lozenge.success { background: var(--ds-color-background-success-subtlest); color: var(--ds-color-text-success); }
+.lozenge.information { background: var(--ds-color-background-information-subtlest); color: var(--ds-color-text-information); }
+.lozenge.warning { background: var(--ds-color-background-warning-subtlest); color: var(--ds-color-text-warning); }
+.lozenge.neutral { background: var(--ds-color-background-neutral); color: var(--ds-color-text-subtle); }
+.about-links { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: var(--ds-space-050); }
+.about-links button.plain { border-color: transparent; background: none; }
+.about-links button.plain:hover { background: var(--ds-color-background-neutral-subtle-hovered); }
+
+/* Confirm dialog */
+#confirm { position: fixed; z-index: var(--ds-z-blanket); inset: 0; display: grid; place-items: center; padding: var(--ds-space-200); background: var(--ds-color-blanket); }
+#confirm-box { position: relative; z-index: var(--ds-z-modal); width: min(400px, 100%); padding: var(--ds-space-300); border-radius: var(--ds-radius-xlarge); background: var(--ds-elevation-surface-overlay); box-shadow: var(--ds-elevation-shadow-overlay); }
+#confirm-box h2 { margin: 0 0 var(--ds-space-100); font: var(--ds-font-heading-medium); }
+#confirm-box p { margin: 0 0 var(--ds-space-300); color: var(--ds-color-text-subtle); }
+#confirm-actions { display: flex; justify-content: flex-end; gap: var(--ds-space-100); }
+#confirm-yes { border-color: transparent; background: var(--ds-color-background-danger-bold); color: var(--ds-color-text-inverse); }
+#confirm-yes:hover { background: var(--ds-color-background-danger-bold-hovered); }
+#confirm-yes:active { background: var(--ds-color-background-danger-bold-pressed); }
+
+@media (pointer: coarse) { .remove, button.plain, nav button, .seg button { min-height: var(--ds-size-target-touch); } }
+@media (max-width: 640px) { .visit-site { display: none; } .visit time { width: 56px; } }
+/* Layout on Atlassian's grid breakpoints: page margins 40, then 24 below md (1024), 16 below sm (768).
+   Below sm the side navigation becomes an icon rail with tooltips; below xs (480) settings rows stack. */
+@media (max-width: 1023px) { main { padding: var(--ds-space-300); } }
+@media (max-width: 767px) {
+  nav { width: 56px; padding: var(--ds-space-150) var(--ds-space-100); }
+  nav button { justify-content: center; gap: 0; padding: 0; font-size: 0; }
+  #brand { justify-content: center; gap: 0; padding: var(--ds-space-050) 0 var(--ds-space-200); font-size: 0; }
+  .nav-label { height: var(--ds-border-width); margin: var(--ds-space-150) var(--ds-space-100); padding: 0; overflow: hidden; background: var(--ds-color-border); font-size: 0; }
+  main { padding: var(--ds-space-200); }
+}
+@media (max-width: 479px) { .field label { flex-basis: 100%; } .field input[type=text], .pick { width: 100%; } }
+@media (prefers-reduced-motion: no-preference) {
+  body, #confirm:not([hidden]) #confirm-box { animation: appear var(--ds-motion-duration-short4) var(--ds-motion-easing-standard-decelerate); }
+  @keyframes appear { from { opacity: 0; transform: translateY(var(--ds-space-negative-050)); } }
+}
 </style>
 <!--ICONS-->
 <nav aria-label="Browser pages">
-  <div id="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--accent)"/><path d="M7 11q4.5-4.8 9 0t9 0M7 16q4.5-4.8 9 0t9 0M7 21q4.5-4.8 9 0t9 0" fill="none" stroke="#fff" stroke-width="2.6" stroke-linecap="round"/></svg>Riffle</div>
+  <div id="brand"><svg viewBox="0 0 31 40" aria-hidden="true"><use href="#logo"></use></svg>Meridian</div>
   <button data-page="bookmarks">Bookmarks</button>
   <button data-page="history">History</button>
   <button data-page="downloads">Downloads</button>
@@ -215,7 +282,7 @@ h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
   <button data-sec="browser">Default browser</button>
   <button data-sec="files">Download options</button>
   <button data-sec="toolbar">Toolbar</button>
-  <button data-sec="about">About Riffle</button>
+  <button data-sec="about">About Meridian</button>
   <button id="done">Back to page</button>
 </nav>
 <main>
@@ -228,13 +295,17 @@ h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
       <button class="plain" id="clear-downloads">Clear list</button>
     </div>
     <form id="mark-form" aria-label="Bookmark details">
-      <input id="mark-title" type="text" aria-label="Bookmark name" placeholder="Name">
-      <input id="mark-url" type="text" aria-label="Bookmark address" placeholder="Address" spellcheck="false">
+      <label>Name<input id="mark-title" type="text"></label>
+      <label>Address<input id="mark-url" type="text" placeholder="example.com" spellcheck="false" aria-describedby="mark-error"></label>
       <button class="plain" id="mark-save">Add</button>
       <button class="plain" id="mark-cancel" type="button" hidden>Cancel</button>
       <p id="mark-error" class="error" role="alert" hidden></p>
     </form>
     <div id="rows"></div>
+    <div id="saved-groups" hidden>
+      <h2>Saved groups</h2>
+      <div id="saved-rows"></div>
+    </div>
     <div id="import-row" hidden>
       <span>Bring bookmarks from another browser</span>
       <button class="plain" id="import-chrome">Import from Chrome</button>
@@ -246,20 +317,23 @@ h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
     <h1>Extensions</h1>
     <p class="lead">Add an extension from a folder you have unpacked. Only add ones you trust, because an extension can read the pages you visit.</p>
     <div class="head"><button class="plain" id="ext-add">Add from folder</button><span id="ext-status" role="status"></span></div>
-    <div class="sec" id="ext-rows"></div>
-    <p class="sub-note">The Chrome Web Store can't install into Riffle. Extensions run on pages, but their toolbar buttons and pop-ups don't appear, and private windows don't use them.</p>
+    <div class="card" id="ext-rows"></div>
+    <div id="ext-empty" hidden></div>
+    <p class="sub-note">The Chrome Web Store can't install into Meridian. Extensions run on pages, but their toolbar buttons and pop-ups don't appear, and private windows don't use them.</p>
   </section>
   <section id="tasks" hidden>
     <h1>Task manager</h1>
     <p id="task-total"><strong id="task-amount"></strong> <span id="task-detail"></span></p>
     <table id="task-table">
-      <caption class="hidden-label">Riffle's tabs and processes, largest first</caption>
+      <caption class="hidden-label">Meridian's tabs and processes, largest first</caption>
       <thead><tr><th scope="col">Name</th><th scope="col">Type</th><th scope="col" class="num">Memory</th></tr></thead>
       <tbody id="task-rows"><tr><td colspan="3" class="loading">Measuring memory use</td></tr></tbody>
     </table>
   </section>
   <section id="settings" hidden>
+    <div id="set-head"><div class="search-box"><svg class="i" aria-hidden="true"><use href="#i-search"></use></svg><input id="set-filter" type="search" aria-label="Search settings" placeholder="Search settings"></div><span id="set-count" class="hidden-label" role="status"></span></div>
     <h1 id="sec-title">Settings</h1>
+    <p id="sec-desc"></p>
     <form id="form">
       <div id="sec-search" class="sec">
       <div class="field"><label for="engine">Search engine</label>
@@ -273,30 +347,38 @@ h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
         </select></div>
       <div class="field" id="custom-row"><label for="custom">Custom search address<span class="sub">An https address that ends where the search words go</span></label>
         <input id="custom" type="text" spellcheck="false" placeholder="https://example.com/?q="></div>
-      <div class="field"><label for="search_suggest">Suggest searches as I type<span class="sub">Sends what you type, but not web addresses, to your search engine. Never used in private windows</span></label><input id="search_suggest" type="checkbox"></div>
+      <div class="field"><label for="search_suggest">Suggest searches as I type<span class="sub">Sends what you type, but not web addresses, to your search engine. Never used in private windows</span></label><input id="search_suggest" type="checkbox" role="switch"></div>
       </div>
       <div id="sec-files" class="sec">
       <div class="field"><label>Location<span class="sub" id="download-dir"></span></label><button class="plain" id="download-change" type="button">Change</button></div>
-      <div class="field"><label for="download_ask">Ask where to save each file before downloading</label><input id="download_ask" type="checkbox"></div>
-      <div class="field"><label for="download_show">Show downloads when they're done<span class="sub">A small note under the toolbar, which closes itself</span></label><input id="download_show" type="checkbox"></div>
+      <div class="field"><label for="download_ask">Ask where to save each file before downloading</label><input id="download_ask" type="checkbox" role="switch"></div>
+      <div class="field"><label for="download_show">Show a note for each download<span class="sub">Under the toolbar, with progress, Pause and Cancel. It stays until you close it</span></label><input id="download_show" type="checkbox" role="switch"></div>
       </div>
       <div id="sec-general" class="sec">
       <h2>Appearance</h2>
-      <div class="field"><label for="theme">Theme</label>
-        <select id="theme"><option value="system">Same as Windows</option><option value="light">Light</option><option value="dark">Dark</option></select></div>
+      <div class="field"><label id="theme-label">Theme</label>
+        <select id="theme" aria-labelledby="theme-label"><option value="light">Light</option><option value="dark">Dark</option><option value="system">Same as Windows</option></select></div>
       <div class="field"><label for="accent">Accent colour</label><input id="accent" type="color"></div>
+      <div class="field"><label for="reduce_motion">Reduce animations<span class="sub">Menus, tabs and pages change without moving. Meridian also follows the Windows animation setting</span></label><input id="reduce_motion" type="checkbox" role="switch"></div>
       <h2>Startup</h2>
       <div class="field"><label for="home">New tab page<span class="sub">Empty for a blank tab</span></label>
         <input id="home" type="text" spellcheck="false" placeholder="https://example.com"></div>
-      <div class="field"><label for="restore">Reopen my tabs on startup<span class="sub">Private tabs are never reopened</span></label><input id="restore" type="checkbox"></div>
-      <div class="field"><label for="bookmarks_bar">Show bookmarks bar</label><input id="bookmarks_bar" type="checkbox"></div>
+      <div class="field"><label for="newtab_sites">Show frequent sites on the new tab page</label><input id="newtab_sites" type="checkbox" role="switch"></div>
+      <div class="field"><label for="newtab_marks">Show bookmarks on the new tab page</label><input id="newtab_marks" type="checkbox" role="switch"></div>
+      <div class="field"><label for="newtab_blocked">Show how many ads were blocked on the new tab page</label><input id="newtab_blocked" type="checkbox" role="switch"></div>
+      <div class="field"><label for="newtab_background">Show a background on the new tab page</label><input id="newtab_background" type="checkbox" role="switch"></div>
+      <div class="field" id="hidden-sites-row"><label>Hidden frequent sites<span class="sub" id="hidden-sites-note"></span></label><button class="plain" type="button" id="hidden-sites-show">Show them again</button></div>
+      <div class="field"><label for="restore">Reopen my tabs on startup<span class="sub">Private tabs are never reopened</span></label><input id="restore" type="checkbox" role="switch"></div>
+      <div class="field"><label for="bookmarks_bar">Show bookmarks bar</label><input id="bookmarks_bar" type="checkbox" role="switch"></div>
       <h2>Privacy and memory</h2>
-      <div class="field"><label for="adblock">Block ads and trackers<span class="sub">Takes effect after restarting Riffle</span></label><input id="adblock" type="checkbox"></div>
-      <div class="field"><label for="idle_sleep">Sleep tabs left idle for 5 minutes<span class="sub">Saves memory. Text typed but not sent in a sleeping tab is lost. Tabs playing music stay awake</span></label><input id="idle_sleep" type="checkbox"></div>
+      <div class="field"><label for="adblock">Block ads and trackers<span class="sub">Takes effect after restarting Meridian</span></label><input id="adblock" type="checkbox" role="switch"></div>
+      <div class="field"><label for="hide_cookie_banners">Hide cookie banners<span class="sub">Hides most cookie notices. It doesn't click Accept or Reject for you. Takes effect after restarting Meridian</span></label><input id="hide_cookie_banners" type="checkbox" role="switch"></div>
+      <div class="field"><label for="https_only">HTTPS-only mode<span class="sub">Loads sites over a secure connection, and asks first when a site doesn't offer one. Local addresses are left as they are</span></label><input id="https_only" type="checkbox" role="switch"></div>
+      <div class="field"><label for="idle_sleep">Sleep tabs left idle for 5 minutes<span class="sub">Saves memory. Text typed but not sent in a sleeping tab is lost. Tabs playing music stay awake</span></label><input id="idle_sleep" type="checkbox" role="switch"></div>
       <div class="field"><label for="max">Tabs kept awake<span class="sub">Fewer uses less memory. Others reload when selected</span></label><input id="max" type="number" min="1" max="32"></div>
       </div>
       <div id="sec-toolbar" class="sec">
-        <div class="field"><label for="tabs_vertical">Show tabs on the side<span class="sub">A list down the left, which fits long titles and many tabs</span></label><input id="tabs_vertical" type="checkbox"></div>
+        <div class="field"><label for="tabs_vertical">Show tabs on the side<span class="sub">A list down the left, which fits long titles and many tabs</span></label><input id="tabs_vertical" type="checkbox" role="switch"></div>
         <h2>Icons beside the address bar</h2>
         <p class="sec-note">Anything hidden stays in the three dots menu.</p>
         <div class="field"><label for="tb-star">Bookmark star</label><select id="tb-star" data-icon="star"></select></div>
@@ -309,25 +391,26 @@ h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
       </div>
     </form>
     <div id="sec-browser" class="sec">
-    <div class="field"><label>Default browser<span class="sub" id="default-note"></span></label><button class="plain" id="make-default">Make default</button></div>
+    <div class="field"><label>Default browser<span class="sub" id="default-note"></span></label><button class="plain" id="make-default">Make default</button><svg class="i go" id="default-go" aria-hidden="true"><use href="#i-chevron"></use></svg></div>
     </div>
     <div id="sec-about" class="sec">
-    <div id="about-head"><svg viewBox="0 0 32 32" width="56" height="56" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="var(--accent)"/><path d="M7 11q4.5-4.8 9 0t9 0M7 16q4.5-4.8 9 0t9 0M7 21q4.5-4.8 9 0t9 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg><div><strong>Riffle</strong><span class="sub" id="about-version"></span></div></div>
-    <div class="field"><label>Updates<span class="sub" id="update-note" role="status"></span></label><button class="plain" id="check-updates">Check for updates</button></div>
-    <div class="field"><label for="agent_mode">Allow AI agents to control Riffle<span class="sub">Starts next time you open Riffle. Any program on this PC could then control the browser, including sites you're logged in to</span></label><input id="agent_mode" type="checkbox"></div>
-    <div class="field"><label for="auto_update">Update Riffle automatically<span class="sub">Asks GitHub for a newer version each time Riffle opens, and sends nothing else</span></label><input id="auto_update" type="checkbox"></div>
+    <div id="about-head" class="card"><svg viewBox="0 0 31 40" aria-hidden="true"><use href="#logo"></use></svg><div><strong>Meridian <span id="update-badge" class="lozenge" hidden></span></strong><span class="sub" id="about-version"></span><span class="sub" id="update-note" role="status"></span></div><button class="plain" id="check-updates">Check for updates</button></div>
+    <div class="field"><label for="agent_mode">Allow AI agents to control Meridian<span class="sub">Starts next time you open Meridian. Any program on this PC could then control the browser, including sites you're logged in to</span></label><input id="agent_mode" type="checkbox" role="switch"></div>
+    <div class="field"><label for="auto_update">Update Meridian automatically<span class="sub">Asks GitHub for a newer version each time Meridian opens, and sends nothing else</span></label><input id="auto_update" type="checkbox" role="switch"></div>
     <div class="field"><label>Browser engine<span class="sub" id="engine-note"></span></label></div>
     <div class="field"><label>Learn more<span class="sub">Free and open source under the MIT license</span></label><div class="about-links"><button class="plain" data-link="website">Website</button><button class="plain" data-link="notes">Release notes</button><button class="plain" data-link="source">Source code</button><button class="plain" data-link="license">License</button></div></div>
     </div>
     <div id="sec-general-more" class="sec">
     <h2>App and data</h2>
-    <div class="field" id="sites-row"><label>Site exceptions<span class="sub">Sites you changed from the shield button</span></label><div id="sites"></div></div>
-    <div class="field"><label>Riffle app<span class="sub" id="app-note"></span></label><button class="plain" id="app-action"></button></div>
+    <div class="field" id="sites-row"><label>Site exceptions<span class="sub">Sites you changed from the shield button, or let load without a secure connection</span></label><div id="sites"></div></div>
+    <div class="field"><label>Meridian app<span class="sub" id="app-note"></span></label><button class="plain" id="app-action"></button></div>
     <div class="field"><label>Browsing data<span class="sub">History, cookies, logins and cache. Bookmarks and settings are kept</span></label>
       <button class="plain" id="clear-data">Clear browsing data</button></div>
     </div>
+    <div id="set-empty" hidden></div>
   </section>
 </main>
+<div id="flags" role="region" aria-label="Notifications" aria-live="polite"></div>
 <div id="confirm" role="alertdialog" aria-modal="true" aria-labelledby="confirm-title" aria-describedby="confirm-text" hidden>
   <div id="confirm-box">
     <h2 id="confirm-title"></h2>
@@ -336,7 +419,9 @@ h1 { margin: 0 0 16px; font-size: 24px; line-height: 32px; }
   </div>
 </div>
 <script>
-const send = (cmd, extra) => window.ipc.postMessage(JSON.stringify({cmd, ...extra}));
+// Rust drops the panel on these, so deletes waiting behind an Undo flag are sent first.
+const LEAVES = new Set(['go', 'close_panel', 'about_link', 'saved_group_open']);
+const send = (cmd, extra) => { if (LEAVES.has(cmd)) flushDeletes(); window.ipc.postMessage(JSON.stringify({cmd, ...extra})); };
 const $ = id => document.getElementById(id);
 const icon = name => {
   const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg');
@@ -348,7 +433,9 @@ const icon = name => {
   return svg;
 };
 const ROW_LIMIT = 500; // the search box reaches older entries without building thousands of rows
-let state = null, theme = 'system', shownPage = null;
+let state = null, theme = 'system', shownPage = null, saving = false;
+const tokens = getComputedStyle(document.documentElement);
+const enter = el => { if (!matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: parseFloat(tokens.getPropertyValue('--ds-motion-duration-short4')) || 200, easing: tokens.getPropertyValue('--ds-motion-easing-standard-decelerate').trim() || 'ease-out'}); };
 const darkMedia = matchMedia('(prefers-color-scheme: dark)');
 const applyTheme = () => document.documentElement.classList.toggle('dark', theme === 'dark' || (theme === 'system' && darkMedia.matches));
 darkMedia.onchange = applyTheme;
@@ -368,41 +455,168 @@ function row(entry, removable) {
   open.onclick = () => send('go', {value: entry.url});
   div.append(open);
   if (removable) {
-    const name = entry.title || entry.url;
-    const action = (glyph, label, onclick, disabled) => {
+    const name = entry.title || entry.url, key = keyOf.bookmark(entry);
+    div.dataset.key = key;
+    const button = (glyph, label) => {
       const b = document.createElement('button');
       b.className = 'remove';
       b.append(icon(glyph));
       b.title = label;
       b.setAttribute('aria-label', label + ': ' + name);
-      b.disabled = disabled;
-      b.onclick = onclick;
       div.append(b);
+      return b;
     };
-    const at = state.bookmarks.indexOf(entry);
-    action('up', 'Move up', () => send('move_bookmark', {value: entry.url, up: true}), at === 0);
-    action('down', 'Move down', () => send('move_bookmark', {value: entry.url, up: false}), at === state.bookmarks.length - 1);
-    action('edit', 'Edit', () => editMark(entry), false);
-    action('close', 'Remove', () => send('remove_bookmark', {value: entry.url}), false);
-  }
-  if (!removable) {
-    const x = document.createElement('button');
-    x.className = 'remove';
-    x.append(icon('close'));
-    x.title = 'Remove from history';
-    x.setAttribute('aria-label', 'Remove from history: ' + (entry.title || entry.url));
-    x.onclick = () => send('remove_history', {value: entry.url, time: entry.time});
-    div.append(x);
+    // Rust moves within the full list, so deletes still waiting on their flag go through first.
+    const move = up => { for (const k of pending.keys()) if (k.startsWith('b ')) commit(k); refocus = {key, sel: '.more'}; send('move_bookmark', {value: entry.url, up}); };
+    const shown = state.bookmarks.filter(b => !pending.has(keyOf.bookmark(b)));
+    const at = shown.indexOf(entry);
+    button('edit', 'Edit').onclick = () => editMark(entry);
+    const more = button('menu', 'More actions');
+    more.classList.add('more');
+    more.setAttribute('aria-haspopup', 'menu');
+    more.setAttribute('aria-expanded', 'false');
+    rowMenu(more, [
+      ['up', 'Move up', () => move(true), at === 0],
+      ['down', 'Move down', () => move(false), at === shown.length - 1],
+      ['trash', 'Remove', () => removeLater(key, 'remove_bookmark', {value: entry.url}, 'Bookmark removed', name)],
+    ]);
   }
   return div;
 }
 
+// Row "More actions" menu: one open at a time, arrows/Home/End move, Esc or a click outside closes and focus goes back to the trigger.
+let openMenu = null;
+function closeMenu(focus) {
+  if (!openMenu) return;
+  const {trigger, list} = openMenu;
+  openMenu = null;
+  list.remove();
+  trigger.setAttribute('aria-expanded', 'false');
+  if (focus) trigger.focus();
+}
+function rowMenu(trigger, items) {
+  const open = last => {
+    closeMenu(false);
+    const list = document.createElement('div');
+    list.className = 'menu';
+    list.id = 'row-menu';
+    list.setAttribute('role', 'menu');
+    list.setAttribute('aria-label', trigger.getAttribute('aria-label'));
+    for (const [glyph, label, run, disabled] of items) {
+      const b = document.createElement('button');
+      b.setAttribute('role', 'menuitem');
+      b.tabIndex = -1;
+      b.disabled = !!disabled;
+      b.append(icon(glyph), label);
+      b.onclick = () => { closeMenu(true); run(); };
+      list.append(b);
+    }
+    list.onkeydown = e => {
+      const live = [...list.querySelectorAll('button:not(:disabled)')], at = live.indexOf(document.activeElement);
+      if (e.key === 'Escape') { e.stopPropagation(); closeMenu(true); return; }
+      if (e.key === 'Tab') { closeMenu(false); return; }
+      const next = {ArrowDown: (at + 1) % live.length, ArrowUp: (at - 1 + live.length) % live.length, Home: 0, End: live.length - 1}[e.key];
+      if (next !== undefined) { e.preventDefault(); live[next].focus(); }
+    };
+    trigger.after(list);
+    trigger.setAttribute('aria-expanded', 'true');
+    trigger.setAttribute('aria-controls', list.id);
+    openMenu = {trigger, list};
+    const live = list.querySelectorAll('button:not(:disabled)');
+    live[last ? live.length - 1 : 0]?.focus();
+  };
+  trigger.onclick = () => openMenu?.trigger === trigger ? closeMenu(true) : open(false);
+  trigger.onkeydown = e => { if (e.key === 'ArrowDown' || e.key === 'ArrowUp') { e.preventDefault(); open(e.key === 'ArrowUp'); } };
+}
+document.addEventListener('click', e => { if (openMenu && !openMenu.list.contains(e.target) && !openMenu.trigger.contains(e.target)) closeMenu(false); });
+
+// Deletes wait behind an Undo flag: the row hides now, and the existing IPC command is sent only when the flag
+// closes or the panel goes away. Renders from Rust skip pending keys, so a pending row never comes back early.
+const keyOf = {bookmark: e => 'b ' + e.url, history: e => 'h ' + e.url + ' ' + e.time, download: d => 'd ' + d.path};
+const pending = new Map();
+let refocus = null; // {key, sel}: the row control to focus after the next list render
+const FLAG_MS = 6000;
+function commit(key) {
+  const p = pending.get(key);
+  if (!p) return;
+  clearTimeout(p.timer);
+  pending.delete(key);
+  p.flag.remove();
+  send(p.cmd, p.extra);
+}
+const flushDeletes = () => { for (const key of [...pending.keys()]) commit(key); };
+addEventListener('pagehide', flushDeletes);
+document.addEventListener('visibilitychange', () => { if (document.hidden) flushDeletes(); });
+const listRows = () => [...$('rows').querySelectorAll('.row, .visit')];
+function removeLater(key, cmd, extra, title, name) {
+  const rows = listRows(), at = rows.findIndex(r => r.contains(document.activeElement));
+  const flag = document.createElement('div');
+  flag.className = 'flag';
+  const text = document.createElement('div');
+  const strong = document.createElement('strong');
+  strong.textContent = title;
+  const sub = document.createElement('span');
+  sub.className = 'sub';
+  sub.textContent = name; // textContent: titles and file names come from websites
+  text.append(strong, sub);
+  const undo = document.createElement('button');
+  undo.className = 'undo';
+  undo.textContent = 'Undo';
+  undo.setAttribute('aria-label', 'Undo: ' + title);
+  const x = document.createElement('button');
+  x.className = 'remove';
+  x.append(icon('close'));
+  x.title = 'Dismiss';
+  x.setAttribute('aria-label', 'Dismiss');
+  flag.append(icon('check-circle'), text, x, undo);
+  const p = {cmd, extra, flag, timer: 0, left: FLAG_MS, since: 0};
+  const run = () => { p.since = Date.now(); p.timer = setTimeout(() => commit(key), p.left); };
+  const hold = () => { if (p.timer) { clearTimeout(p.timer); p.timer = 0; p.left = Math.max(p.left - (Date.now() - p.since), 1000); } };
+  const resume = () => setTimeout(() => { if (pending.get(key) === p && !p.timer && !flag.matches(':hover') && !flag.contains(document.activeElement)) run(); });
+  for (const [type, fn] of [['mouseenter', hold], ['focusin', hold], ['mouseleave', resume], ['focusout', resume]]) flag.addEventListener(type, fn);
+  const away = () => { if (!$('list').hidden) $('filter').focus(); };
+  x.onclick = () => { commit(key); away(); };
+  undo.onclick = () => {
+    clearTimeout(p.timer);
+    pending.delete(key);
+    flag.remove();
+    refocus = {key, sel: 'button'};
+    if (!$('list').hidden) showList();
+  };
+  flag.onkeydown = e => { if (e.key === 'Escape') { e.stopPropagation(); commit(key); away(); } };
+  pending.set(key, p);
+  $('flags').append(flag);
+  enter(flag);
+  run();
+  showList();
+  if (at >= 0) { const left = listRows(); (left[Math.min(at, left.length - 1)]?.querySelector('button') || $('filter')).focus(); }
+}
+const liveRows = new Map();
+// Called by Meridian up to four times a second; changes the row in place so focus and hover stay put.
+function downloadProgress(path, p) {
+  if (state?.download_progress) state.download_progress[path] = p;
+  const row = liveRows.get(path);
+  if (!row) return;
+  row.sub.textContent = p.text + '  ' + row.d.url;
+  row.bar.hidden = p.percent == null;
+  row.bar.classList.toggle('paused', p.paused);
+  row.bar.firstChild.style.width = (p.percent ?? 0) + '%';
+  row.bar.setAttribute('aria-valuenow', p.percent ?? 0);
+  const label = p.paused ? 'Resume' : 'Pause';
+  if (row.pause.title !== label) {
+    row.pause.title = label;
+    row.pause.setAttribute('aria-label', label + ': ' + row.d.file);
+    row.pause.replaceChildren(icon(p.paused ? 'play' : 'pause'));
+  }
+}
 function showDownloads() {
   const needle = $('filter').value.toLowerCase();
-  const words = {downloading: 'Downloading', done: 'Finished', failed: 'Failed', interrupted: 'Stopped when Riffle closed'};
-  const rows = state.downloads.filter(d => (d.file + ' ' + d.url).toLowerCase().includes(needle)).slice(0, ROW_LIMIT).map(d => {
+  const words = {downloading: 'Downloading', done: 'Finished', failed: 'Failed', canceled: 'Canceled', interrupted: 'Stopped when Meridian closed'};
+  liveRows.clear();
+  const rows = state.downloads.filter(d => !pending.has(keyOf.download(d)) && (d.file + ' ' + d.url).toLowerCase().includes(needle)).slice(0, ROW_LIMIT).map(d => {
     const div = document.createElement('div');
     div.className = 'row';
+    div.dataset.key = keyOf.download(d);
     const text = document.createElement('div');
     text.className = 'open';
     const name = document.createElement('span');
@@ -412,28 +626,44 @@ function showDownloads() {
     sub.textContent = words[d.state] + '  ' + new Date(d.time * 1000).toLocaleString() + '  ' + d.url;
     text.append(name, sub);
     div.append(text);
-    const action = (glyph, label, cmd) => {
+    const action = (glyph, label, onclick) => {
       const b = document.createElement('button');
       b.className = 'remove';
       b.append(icon(glyph));
       b.title = label;
       b.setAttribute('aria-label', label + ': ' + d.file);
-      b.onclick = () => send(cmd, {value: d.path});
+      b.onclick = onclick;
       div.append(b);
+      return b;
     };
-    if (d.state === 'done') action('folder', 'Show in folder', 'show_download');
-    action('close', 'Remove from list', 'remove_download');
+    // Only this window's own running downloads have progress, and only those can be paused or canceled here.
+    const p = d.state === 'downloading' && state.download_progress?.[d.path];
+    if (p) {
+      const bar = document.createElement('div');
+      bar.className = 'dl-bar';
+      bar.setAttribute('role', 'progressbar');
+      bar.setAttribute('aria-label', 'Progress: ' + d.file);
+      bar.append(document.createElement('span'));
+      text.append(bar);
+      const pause = action('pause', 'Pause', () => send('download_control', {value: d.path, action: state.download_progress[d.path]?.paused ? 'resume' : 'pause'}));
+      action('x-circle', 'Cancel download', () => send('download_control', {value: d.path, action: 'cancel'})).classList.add('live');
+      pause.classList.add('live');
+      liveRows.set(d.path, {d, sub, bar, pause});
+      downloadProgress(d.path, p);
+    }
+    if (d.state === 'done') action('folder', 'Show in folder', () => send('show_download', {value: d.path}));
+    action('close', 'Remove from list', () => removeLater(keyOf.download(d), 'remove_download', {value: d.path}, 'Removed from downloads', d.file));
     return div;
   });
   if (!rows.length) {
-    rows.push(needle ? nothing('download', 'No matches', 'Try different words') : nothing('download', 'No downloads yet', 'Files you download will appear here'));
+    rows.push(needle ? noResults('download') : nothing('download', 'No downloads yet', 'Files you download appear here, newest first.', ['Open download options', () => { section = 'files'; send('panel', {value: 'settings'}); }]));
   }
   $('rows').replaceChildren(...rows);
 }
 
 function showExceptions() {
   const rows = [];
-  for (const [key, what] of [['allow_sites', 'Ad blocking off'], ['allow_popups', 'Pop-ups allowed']]) {
+  for (const [key, what] of [['allow_sites', 'Ad blocking off'], ['allow_popups', 'Pop-ups allowed'], ['http_sites', 'Insecure connection allowed']]) {
     for (const site of state.settings[key]) {
       const row = document.createElement('div');
       row.className = 'site-row';
@@ -457,16 +687,31 @@ function showExceptions() {
   $('sites-row').hidden = !rows.length;
 }
 
-function nothing(glyph, title, text) {
+// Empty state: decorative shapes in the illustration palette with the page's icon, a title, one line and at most one action.
+const ART = '<svg viewBox="0 0 120 80" aria-hidden="true"><circle cx="96" cy="20" r="12" fill="var(--ds-color-illustration-saffron)"/><rect x="18" y="14" width="72" height="52" rx="10" fill="var(--ds-color-illustration-blue)"/><circle cx="22" cy="62" r="12" fill="var(--ds-color-illustration-purple)"/><rect x="84" y="50" width="22" height="22" rx="6" fill="var(--ds-color-illustration-lime)" transform="rotate(12 95 61)"/></svg>';
+function nothing(glyph, title, text, action) {
   const box = document.createElement('div');
   box.className = 'nothing';
-  const strong = document.createElement('strong');
-  strong.textContent = title;
-  const span = document.createElement('span');
-  span.textContent = text;
-  box.append(icon(glyph), strong, span);
+  const art = document.createElement('div');
+  art.className = 'art';
+  art.innerHTML = ART; // a constant, never page data
+  art.append(icon(glyph));
+  const h = document.createElement('h2');
+  h.textContent = title;
+  const p = document.createElement('p');
+  p.textContent = text;
+  box.append(art, h, p);
+  if (action) {
+    const b = document.createElement('button');
+    b.className = 'plain';
+    b.type = 'button';
+    b.textContent = action[0];
+    b.onclick = action[1];
+    box.append(b);
+  }
   return box;
 }
+const noResults = glyph => nothing(glyph, `No results for “${$('filter').value.trim()}”`, 'Check the spelling or try different words.', ['Clear search', () => { $('filter').value = ''; showList(); $('filter').focus(); }]);
 
 function favicon(entry) {
   const box = document.createElement('span');
@@ -513,19 +758,20 @@ function historyRow(entry) {
   x.append(icon('close'));
   x.title = 'Remove from history';
   x.setAttribute('aria-label', 'Remove from history: ' + (entry.title || entry.url));
-  x.onclick = () => send('remove_history', {value: entry.url, time: entry.time});
+  x.onclick = () => removeLater(keyOf.history(entry), 'remove_history', {value: entry.url, time: entry.time}, 'Removed from history', entry.title || entry.url);
+  div.dataset.key = keyOf.history(entry);
   div.append(time, favicon(entry), open, x);
   return div;
 }
 
 function showHistory() {
   const needle = $('filter').value.toLowerCase();
-  const found = state.history.filter(e => (e.title + ' ' + e.url).toLowerCase().includes(needle));
+  const found = state.history.filter(e => !pending.has(keyOf.history(e)) && (e.title + ' ' + e.url).toLowerCase().includes(needle));
   const rows = $('rows');
   rows.classList.add('by-day');
   $('clear-history').disabled = !state.history.length;
   if (!found.length) {
-    rows.replaceChildren(needle ? nothing('clock', 'No matches', 'Try different words') : nothing('clock', 'No history yet', 'Pages you visit will appear here'));
+    rows.replaceChildren(needle ? noResults('clock') : nothing('clock', 'No history yet', 'Pages you visit appear here, grouped by day. Private windows keep none.'));
     return;
   }
   const parts = [];
@@ -553,18 +799,68 @@ function showHistory() {
 }
 
 function showList() {
+  // A render replaces the rows, so an open menu goes with them and focus comes back to its row's trigger.
+  if (openMenu) { refocus = {key: openMenu.trigger.closest('[data-key]')?.dataset.key, sel: '.more'}; openMenu = null; }
   $('rows').classList.remove('by-day');
-  if (state.page === 'downloads') return showDownloads();
-  if (state.page === 'history') return showHistory();
-  const bookmarks = state.page === 'bookmarks';
+  if (state.page === 'downloads') showDownloads();
+  else if (state.page === 'history') showHistory();
+  else showMarks();
+  if (refocus) {
+    const {key, sel} = refocus;
+    refocus = null;
+    listRows().find(r => r.dataset.key === key)?.querySelector(sel)?.focus();
+  }
+}
+function showMarks() {
   const needle = $('filter').value.toLowerCase();
-  const all = bookmarks ? state.bookmarks : state.history;
-  const found = all.filter(e => (e.title + ' ' + e.url).toLowerCase().includes(needle));
-  const rows = found.slice(0, ROW_LIMIT).map(e => row(e, bookmarks));
+  const found = state.bookmarks.filter(e => !pending.has(keyOf.bookmark(e)) && (e.title + ' ' + e.url).toLowerCase().includes(needle));
+  const rows = found.slice(0, ROW_LIMIT).map(e => row(e, true));
   if (!rows.length) {
-    rows.push(needle ? nothing('star', 'No matches', 'Try different words') : nothing('star', 'No bookmarks yet', 'Press Ctrl+D on a page, or select Add bookmark'));
+    rows.push(needle ? noResults('star') : nothing('star', 'No bookmarks yet', 'Press Ctrl+D on any page to save it here.', ['Add bookmark', () => $('mark-new').click()]));
   }
   $('rows').replaceChildren(...rows);
+}
+
+function showSavedGroups() {
+  const groups = state.saved_groups;
+  $('saved-groups').hidden = state.page !== 'bookmarks' || !groups; // null in a private window, which saves none
+  if ($('saved-groups').hidden) return;
+  const rows = groups.map(g => {
+    const div = document.createElement('div');
+    div.className = 'row';
+    const chip = document.createElement('span');
+    chip.className = 'chip';
+    chip.style.background = g.color;
+    const text = document.createElement('div');
+    text.className = 'open';
+    const name = document.createElement('span');
+    name.textContent = g.name || 'Unnamed group'; // textContent: names and titles never become markup
+    const sub = document.createElement('span');
+    sub.className = 'sub';
+    const count = g.tabs.length === 1 ? '1 tab' : g.tabs.length + ' tabs';
+    sub.textContent = count + '  ' + g.tabs.map(t => t.title || t.url).join(', ');
+    text.append(name, sub);
+    const open = document.createElement('button');
+    open.className = 'plain';
+    open.textContent = 'Open';
+    open.setAttribute('aria-label', 'Open ' + name.textContent);
+    open.onclick = () => send('saved_group_open', {value: g.id});
+    const x = document.createElement('button');
+    x.className = 'remove';
+    x.append(icon('trash'));
+    x.title = 'Delete';
+    x.setAttribute('aria-label', 'Delete ' + name.textContent);
+    x.onclick = () => ask('Delete saved group?', `${name.textContent} and its ${count} can't be reopened after this.`, 'Delete', () => send('saved_group_delete', {value: g.id}));
+    div.append(chip, text, open, x);
+    return div;
+  });
+  if (!rows.length) {
+    const p = document.createElement('p');
+    p.className = 'empty';
+    p.textContent = 'To keep a tab group for later, select its name on the tab strip, then Save and close group.';
+    rows.push(p);
+  }
+  $('saved-rows').replaceChildren(...rows);
 }
 
 let editing = null, formOpen = false;
@@ -580,11 +876,14 @@ function editMark(entry) {
   $('mark-save').textContent = entry ? 'Save' : 'Add';
   $('mark-cancel').hidden = false;
   $('mark-error').hidden = true;
+  $('mark-url').removeAttribute('aria-invalid');
   if (entry) $('mark-title').focus();
 }
 function showFormError(text) {
-  $('mark-error').textContent = text;
+  saving = false;
+  $('mark-error').replaceChildren(icon('warn'), text);
   $('mark-error').hidden = false;
+  $('mark-url').setAttribute('aria-invalid', 'true');
   $('mark-url').focus();
 }
 
@@ -594,8 +893,9 @@ function ask(title, text, yes, action) {
   $('confirm-text').textContent = text;
   $('confirm-yes').textContent = yes;
   $('confirm').hidden = false;
+  document.querySelector('nav').inert = document.querySelector('main').inert = true;
   $('confirm-no').focus(); // the safe choice has focus, so Enter never destroys anything by accident
-  const close = run => { $('confirm').hidden = true; opener?.focus(); if (run) action(); };
+  const close = run => { $('confirm').hidden = true; document.querySelector('nav').inert = document.querySelector('main').inert = false; opener?.focus(); if (run) action(); };
   $('confirm-no').onclick = () => close(false);
   $('confirm-yes').onclick = () => close(true);
   $('confirm').onkeydown = e => {
@@ -661,7 +961,73 @@ function makePick(select) {
   pick.append(button, list);
   return refresh;
 }
-const refreshPicks = [makePick($('theme')), makePick($('engine'))];
+// Theme: a radio group of preview tiles over the hidden <select>, which keeps the value and fires change.
+// Each tile draws a mini window in that theme's own tokens (data-theme); "Same as Windows" is split diagonally.
+function makeTiles(select) {
+  select.hidden = true;
+  const group = document.createElement('div');
+  group.className = 'tiles';
+  group.setAttribute('role', 'radiogroup');
+  group.setAttribute('aria-labelledby', 'theme-label');
+  const tiles = [...select.options].map(option => {
+    const b = document.createElement('button');
+    b.type = 'button';
+    b.className = 'tile';
+    b.setAttribute('role', 'radio');
+    b.dataset.value = option.value;
+    const art = document.createElement('span');
+    art.className = 'tile-art';
+    for (const t of option.value === 'system' ? ['light', 'dark'] : [option.value]) {
+      const win = document.createElement('span');
+      win.className = 'tile-win';
+      win.dataset.theme = t;
+      win.append(document.createElement('span'), document.createElement('span'));
+      art.append(win);
+    }
+    const check = document.createElement('span');
+    check.className = 'tile-check';
+    check.append(icon('check'));
+    art.append(check);
+    b.append(art, option.textContent);
+    b.onclick = () => choose(option.value);
+    return b;
+  });
+  const choose = value => { select.value = value; refresh(); select.dispatchEvent(new Event('change', {bubbles: true})); };
+  group.onkeydown = e => {
+    const by = {ArrowRight: 1, ArrowDown: 1, ArrowLeft: -1, ArrowUp: -1}[e.key];
+    if (!by) return;
+    e.preventDefault();
+    const next = tiles[(tiles.findIndex(b => b.dataset.value === select.value) + by + tiles.length) % tiles.length];
+    choose(next.dataset.value);
+    next.focus();
+  };
+  const refresh = () => { for (const b of tiles) { const on = b.dataset.value === select.value; b.setAttribute('aria-checked', on); b.tabIndex = on ? 0 : -1; } };
+  group.append(...tiles);
+  select.after(group);
+  return refresh;
+}
+
+// Each run of settings rows becomes one card; the card remembers its section and heading for search results.
+for (const sec of $('settings').querySelectorAll('.sec')) {
+  const name = [...document.querySelectorAll('nav [data-sec]')].find(b => sec.id.startsWith('sec-' + b.dataset.sec))?.textContent.trim();
+  let heading = null, card = null;
+  for (const el of [...sec.children]) {
+    if (el.tagName === 'H2') { heading = el.textContent; card = null; } else if (el.classList.contains('field')) {
+      if (!card) {
+        card = document.createElement('div');
+        card.className = 'card';
+        card.dataset.where = [name, heading].filter(Boolean).join(' · ');
+        el.before(card);
+      }
+      card.append(el);
+    } else card = null;
+  }
+}
+// Leading icons on the rows people scan for
+for (const [id, glyph] of [['theme', 'sun'], ['accent', 'sparkle'], ['reduce_motion', 'pause'], ['engine', 'search'], ['download-dir', 'folder'], ['download_ask', 'download'], ['download_show', 'check-circle'], ['adblock', 'shield'], ['https_only', 'lock'], ['idle_sleep', 'moon'], ['max', 'tabs']]) {
+  $(id)?.closest('.field')?.querySelector('label')?.prepend(icon(glyph));
+}
+const refreshPicks = [makeTiles($('theme')), makePick($('engine'))];
 
 // Number stepper
 const stepper = document.createElement('div');
@@ -679,7 +1045,7 @@ const step = (name, label, by) => {
 stepper.append(step('minus', 'Fewer tabs', -1), $('max'), step('plus', 'More tabs', 1));
 
 // Accent swatches, with the colour picker beside them for anything else
-const SWATCHES = [['#0b6e8f', 'Teal'], ['#b4770c', 'Gold'], ['#1a73e8', 'Blue'], ['#188038', 'Green'], ['#c5221f', 'Red'], ['#9334e6', 'Purple'], ['#5f6368', 'Grey']];
+const SWATCHES = [['#1868db', 'Blue'], ['#af59e1', 'Purple'], ['#fca700', 'Saffron'], ['#6a9a23', 'Lime'], ['#000000', 'Black']];
 const swatches = document.createElement('div');
 swatches.className = 'swatches';
 $('accent').after(swatches);
@@ -692,10 +1058,16 @@ for (const [color, name] of SWATCHES) {
   b.title = name;
   b.setAttribute('aria-label', name);
   b.onclick = () => { $('accent').value = color; save(); };
+  const check = document.createElement('span');
+  check.dataset.theme = 'light'; // a white check on every swatch, in either theme
+  check.append(icon('check'));
+  b.append(check);
   swatches.append(b);
 }
 $('accent').title = 'Choose any colour';
-swatches.append($('accent'));
+$('accent').setAttribute('aria-label', 'Custom colour');
+const accentName = Object.assign(document.createElement('span'), {id: 'accent-name'});
+swatches.append($('accent'), accentName);
 
 function showSettings(s) {
   state.settings = s;
@@ -713,6 +1085,8 @@ function showSettings(s) {
   $('bookmarks_bar').checked = s.bookmarks_bar;
   $('idle_sleep').checked = s.idle_sleep;
   $('adblock').checked = s.adblock;
+  $('hide_cookie_banners').checked = s.hide_cookie_banners;
+  $('https_only').checked = s.https_only;
   $('max').value = s.max_live_tabs;
   $('download-dir').textContent = s.download_dir;
   $('search_suggest').checked = s.search_suggest;
@@ -722,24 +1096,67 @@ function showSettings(s) {
   $('agent_mode').checked = s.agent_mode;
   $('download_ask').checked = s.download_ask;
   $('download_show').checked = s.download_show;
+  for (const key of ['reduce_motion', 'newtab_sites', 'newtab_marks', 'newtab_blocked', 'newtab_background']) $(key).checked = s[key];
+  const hiddenCount = (s.hidden_sites || []).length;
+  $('hidden-sites-note').textContent = hiddenCount ? `${hiddenCount} ${hiddenCount === 1 ? 'site is' : 'sites are'} hidden from the new tab page` : 'Sites you remove from the new tab page show here';
+  $('hidden-sites-show').disabled = !hiddenCount;
+  document.documentElement.classList.toggle('calm', s.reduce_motion);
   refreshPicks.forEach(f => f());
   showExceptions();
-  for (const b of document.querySelectorAll('.swatch')) b.setAttribute('aria-pressed', b.dataset.color === s.accent);
+  const swatch = SWATCHES.find(([color]) => color === s.accent.toLowerCase());
+  for (const b of document.querySelectorAll('.swatch')) b.setAttribute('aria-pressed', b.dataset.color === swatch?.[0]);
+  $('accent').classList.toggle('chosen', !swatch);
+  accentName.textContent = swatch ? swatch[1] : 'Custom';
 }
 
 let section = 'general';
+const SEC_DESC = {
+  general: 'How Meridian looks, what it opens with, and how it guards your privacy and memory.',
+  search: 'Where searches from the address bar go.',
+  browser: 'Open links from other apps in Meridian.',
+  files: 'Where downloads are saved and how Meridian tells you about them.',
+  toolbar: 'Choose where tabs sit and which icons stay beside the address bar.',
+  about: 'Version, updates and the open source project behind Meridian.',
+};
+// Settings search: matches any .field row's label and description in every section, so rows added later are found too.
 function showSection() {
-  for (const el of document.querySelectorAll('.sec')) {
+  const raw = $('set-filter').value.trim(), q = raw.toLowerCase();
+  $('settings').classList.toggle('searching', !!q);
+  let found = 0;
+  for (const el of $('settings').querySelectorAll('.sec')) {
+    let hits = 0;
+    for (const f of el.querySelectorAll('.field')) {
+      const hit = !q || (f.querySelector('label') || f).textContent.toLowerCase().includes(q);
+      f.classList.toggle('miss', !hit);
+      if (q && hit && !f.hidden) hits++;
+    }
     const was = el.hidden;
-    el.hidden = !el.id.startsWith('sec-' + section);
-    if (was && !el.hidden && !matchMedia('(prefers-reduced-motion: reduce)').matches) el.animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 160, easing: 'ease-out'});
+    el.hidden = q ? !hits : !el.id.startsWith('sec-' + section);
+    found += hits;
+    if (was && !el.hidden) enter(el);
   }
   for (const b of document.querySelectorAll('nav [data-sec]')) {
     if (b.dataset.sec === section) { b.setAttribute('aria-current', 'page'); $('sec-title').textContent = b.textContent; } else b.removeAttribute('aria-current');
   }
+  if (q) $('sec-title').textContent = 'Search results';
+  const count = found === 1 ? '1 setting' : `${found} settings`;
+  $('sec-desc').textContent = q ? (found ? `${count} match “${raw}”, from every section.` : '') : SEC_DESC[section] || '';
+  $('set-count').textContent = q ? (found ? `${count} found` : `No settings match ${raw}`) : '';
+  $('set-empty').hidden = !q || !!found;
+  if (q && !found) $('set-empty').replaceChildren(nothing('search', `No settings match “${raw}”`, 'Try another word, like theme, downloads or tabs.', ['Clear search', clearSetSearch]));
 }
+function clearSetSearch() { $('set-filter').value = ''; showSection(); $('set-filter').focus(); }
+$('set-filter').oninput = showSection;
+$('set-filter').onkeydown = e => { if (e.key === 'Escape' && $('set-filter').value) { e.preventDefault(); e.stopPropagation(); clearSetSearch(); } };
+document.querySelector('main').addEventListener('scroll', e => $('set-head').classList.toggle('stuck', e.target.scrollTop > 0), {passive: true});
 
+let askedPage = null;
 function render(next) {
+  // "groups" is the Bookmarks page, scrolled to its saved groups once when the menu asks for it.
+  const jump = next.page === 'groups' && askedPage !== 'groups';
+  askedPage = next.page;
+  if (next.page === 'groups') next.page = 'bookmarks';
+  const pageChanged = next.page !== shownPage;
   state = next;
   showSettings(next.settings);
   for (const b of document.querySelectorAll('nav [data-page]')) {
@@ -748,21 +1165,26 @@ function render(next) {
   const settings = next.page === 'settings';
   showSection();
   if (!settings) for (const b of document.querySelectorAll('nav [data-sec]')) b.removeAttribute('aria-current');
-  $('make-default').hidden = next.default_browser;
-  $('make-default').textContent = next.installed ? 'Make default' : 'Install Riffle';
-  $('default-note').textContent = next.default_browser ? 'Riffle is your default browser' : next.installed ? 'Windows opens its settings page, where you confirm Riffle' : 'Windows can only offer Riffle as a browser once it is installed';
-  $('app-note').textContent = next.installed ? 'Installed for this Windows user. You can also remove it from Windows Settings, Apps' : 'Adds Riffle to the Start menu and Windows Apps. No administrator rights needed';
+  $('make-default').hidden = $('default-go').hidden = next.default_browser;
+  $('make-default').textContent = next.installed ? 'Make default' : 'Install Meridian';
+  $('default-note').textContent = next.default_browser ? 'Meridian is your default browser' : next.installed ? 'Windows opens its settings page, where you confirm Meridian' : 'Windows can only offer Meridian as a browser once it is installed';
+  $('app-note').textContent = next.installed ? 'Installed for this Windows user. You can also remove it from Windows Settings, Apps' : 'Adds Meridian to the Start menu and Windows Apps. No administrator rights needed';
   $('about-version').textContent = `Version ${next.version}`;
   $('engine-note').textContent = next.engine_version ? `Microsoft Edge WebView2 ${next.engine_version}` : 'Microsoft Edge WebView2';
-  $('update-note').textContent = !next.installed ? 'Only the installed copy of Riffle updates itself'
-    : next.update_ready ? `Version ${next.update_ready} is ready and starts the next time you open Riffle`
-    : {checking: 'Checking GitHub', current: 'You have the latest version', failed: 'Could not check for updates. Check your connection and try again'}[next.update_status] || 'Riffle checks for updates each time it opens';
+  $('update-note').textContent = !next.installed ? 'Only the installed copy of Meridian updates itself'
+    : next.update_ready ? `Version ${next.update_ready} is ready and starts the next time you open Meridian`
+    : {checking: 'Checking GitHub', current: 'You have the latest version', failed: 'Could not check for updates. Check your connection and try again'}[next.update_status] || 'Meridian checks for updates each time it opens';
   $('check-updates').disabled = !next.installed || !!next.update_ready || next.update_status === 'checking';
-  $('app-action').textContent = next.installed ? 'Uninstall Riffle' : 'Install Riffle';
+  const [tone, word] = !next.installed ? [] : next.update_ready ? ['information', 'Update ready']
+    : {checking: ['neutral', 'Checking'], current: ['success', 'Up to date'], failed: ['warning', 'Couldn’t check']}[next.update_status] || [];
+  $('update-badge').hidden = !word;
+  $('update-badge').className = 'lozenge ' + (tone || '');
+  $('update-badge').textContent = word || '';
+  $('app-action').textContent = next.installed ? 'Uninstall Meridian' : 'Install Meridian';
   $('app-action').onclick = () => next.installed ? send('uninstall_app') : send('install_app');
   if (next.page !== shownPage) {
     shownPage = next.page;
-    if (!matchMedia('(prefers-reduced-motion: reduce)').matches) document.querySelector('main').animate([{opacity: 0, transform: 'translateY(6px)'}, {opacity: 1, transform: 'none'}], {duration: 160, easing: 'ease-out'});
+    enter(document.querySelector('main'));
   }
   $('settings').hidden = !settings;
   const own = ['tasks', 'extensions'].includes(next.page);
@@ -778,10 +1200,13 @@ function render(next) {
     $('heading').textContent = {bookmarks: 'Bookmarks', history: 'History', downloads: 'Downloads'}[next.page];
     $('clear-downloads').hidden = next.page !== 'downloads';
     $('clear-history').hidden = next.page !== 'history';
+    // Re-renders for downloads or settings must not wipe a half-typed bookmark; a page change or a successful save does.
+    if (pageChanged || saving) { saving = false; editMark(null); }
     $('mark-form').hidden = next.page !== 'bookmarks' || !formOpen;
-    editMark(null);
     showList();
   }
+  showSavedGroups();
+  if (jump && !$('saved-groups').hidden) $('saved-groups').scrollIntoView({block: 'start', behavior: matchMedia('(prefers-reduced-motion: reduce)').matches || document.documentElement.classList.contains('calm') ? 'auto' : 'smooth'});
 }
 
 for (const b of document.querySelectorAll('nav [data-page]')) {
@@ -789,6 +1214,7 @@ for (const b of document.querySelectorAll('nav [data-page]')) {
 }
 for (const b of document.querySelectorAll('nav [data-sec]')) b.onclick = () => {
   section = b.dataset.sec;
+  $('set-filter').value = '';
   if (state.page === 'settings') showSection();
   else send('panel', {value: 'settings'});
 };
@@ -799,12 +1225,16 @@ $('mark-cancel').onclick = () => editMark(null);
 $('mark-new').onclick = () => { editMark(null); openForm(true); $('mark-title').focus(); };
 $('mark-form').onsubmit = e => {
   e.preventDefault();
+  saving = true;
   send('put_bookmark', {old: editing, title: $('mark-title').value, url: $('mark-url').value});
 };
 for (const [id, value] of [['import-chrome', 'chrome'], ['import-edge', 'edge']]) $(id).onclick = () => send('import_bookmarks', {value});
 $('ext-add').onclick = () => send('ext_add');
 function renderExtensions({rows, status}) {
-  $('ext-status').textContent = status || (rows.length ? '' : 'No extensions yet');
+  $('ext-status').textContent = status || '';
+  $('ext-empty').hidden = !!rows.length;
+  $('ext-add').hidden = !rows.length; // the empty state carries the same action
+  if (!rows.length) $('ext-empty').replaceChildren(nothing('extension', 'No extensions yet', 'Add one you have unpacked into a folder on this PC.', ['Add from folder', () => send('ext_add')]));
   $('ext-rows').replaceChildren(...rows.map(r => {
     const row = document.createElement('div');
     row.className = 'field';
@@ -814,6 +1244,7 @@ function renderExtensions({rows, status}) {
     actions.className = 'ext-actions';
     const on = document.createElement('input');
     on.type = 'checkbox';
+    on.setAttribute('role', 'switch');
     on.checked = r.on;
     on.setAttribute('aria-label', 'Turn on ' + r.name);
     on.onchange = () => send('ext_toggle', {id: r.id, value: on.checked});
@@ -872,7 +1303,7 @@ $('done').onclick = () => send('close_panel');
 $('filter').oninput = showList;
 $('clear-history').onclick = () => ask('Clear all history?', 'Every page in your history will be removed.', 'Clear history', () => send('clear_history'));
 $('clear-downloads').onclick = () => send('clear_downloads');
-$('clear-data').onclick = () => ask('Clear browsing data?', 'This removes history, cookies, logins and cache. You will be signed out of websites.', 'Clear data', () => send('clear_data'));
+$('clear-data').onclick = () => ask('Clear browsing data?', 'This removes history, cookies, logins and cache. You will be signed out of websites.', 'Clear browsing data', () => send('clear_data'));
 $('engine').onchange = () => {
   // Choosing Custom waits for an address, since there is nothing valid to save yet.
   if ($('engine').value === 'custom') { $('custom-row').hidden = false; $('custom').focus(); } else save();
@@ -881,6 +1312,7 @@ $('form').onchange = e => { if (e.target !== $('engine')) save(); };
 $('auto_update').onchange = $('agent_mode').onchange = save;
 for (const sel of document.querySelectorAll('[data-icon]')) sel.append(...[['show', 'Always show'], ...(sel.hasAttribute('data-auto') ? [['auto', 'Only when needed']] : []), ['hide', 'Hide']].map(([value, label]) => Object.assign(document.createElement('option'), {value, textContent: label})));
 $('form').onsubmit = e => { e.preventDefault(); save(); };
+$('hidden-sites-show').onclick = () => { state.settings.hidden_sites = []; save(); };
 function save() {
   const engine = $('engine').value;
   send('settings', {value: {
@@ -894,6 +1326,9 @@ function save() {
     bookmarks_bar: $('bookmarks_bar').checked,
     idle_sleep: $('idle_sleep').checked,
     adblock: $('adblock').checked,
+    hide_cookie_banners: $('hide_cookie_banners').checked,
+    https_only: $('https_only').checked,
+    http_sites: state.settings.http_sites,
     max_live_tabs: Number($('max').value),
     download_dir: state.settings.download_dir,
     search_suggest: $('search_suggest').checked,
@@ -903,9 +1338,20 @@ function save() {
     toolbar: Object.fromEntries([...document.querySelectorAll('[data-icon]')].map(sel => [sel.dataset.icon, sel.value])),
     download_ask: $('download_ask').checked,
     download_show: $('download_show').checked,
+    reduce_motion: $('reduce_motion').checked,
+    newtab_marks: $('newtab_marks').checked,
+    newtab_blocked: $('newtab_blocked').checked,
+    newtab_sites: $('newtab_sites').checked,
+    newtab_background: $('newtab_background').checked,
+    hidden_sites: state.settings.hidden_sites,
   }});
 }
 addEventListener('keydown', e => { if (e.key === 'Escape' && $('confirm').hidden) send('close_panel'); });
+// In the icon rail (narrow windows) each page's name shows as a tooltip; wider, the label is already visible.
+const rail = matchMedia('(max-width: 767px)');
+const railTips = () => { for (const b of document.querySelectorAll('nav button')) b.title = rail.matches ? b.textContent.trim() : ''; };
+rail.addEventListener('change', railTips);
+railTips();
 send('panel_ready');
 </script>
 </html>

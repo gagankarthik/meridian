@@ -2,66 +2,73 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle Setup</title>
+<title>Meridian Setup</title>
 <style>
-:root { --bar: #fff; --well: #f1f3f4; --ink: #1f1f1f; --muted: #5f6368; --hover: #e8f0f4; --line: #dadce0; --edge: #80868b; --accent: #0b6e8f; --accent-hover: #085770; --tone: #0b6e8f; --danger: #b3261e; --danger-hover: #8f1e18; color-scheme: light; }
-@media (prefers-color-scheme: dark) { :root { --bar: #292a2d; --well: #202124; --ink: #e8eaed; --muted: #bdc1c6; --hover: #3c4043; --line: #3c4043; --edge: #9aa0a6; --tone: #8fd0e6; --danger: #f2b8b5; color-scheme: dark; } }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 14px/20px "Segoe UI", sans-serif; user-select: none; }
+/* Window is 520x320 (main.rs): header 24+44, main from 20 down, footer 16+32+16 plus its 1px line. */
+html, body { height: 100%; overflow: hidden; user-select: none; }
 body { display: flex; flex-direction: column; }
-header { display: flex; align-items: center; gap: 12px; padding: 24px 24px 0; }
-header svg { flex: none; width: 40px; height: 40px; }
-#mark-ok, #mark-bad { fill: none; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-#mark-ok { stroke: var(--tone); }
-#mark-bad { stroke: var(--danger); }
-h1 { margin: 0; font-size: 20px; line-height: 28px; font-weight: 600; }
-header p { margin: 0; color: var(--muted); }
-main { flex: 1; min-height: 0; padding: 20px 24px 0; overflow-y: auto; }
-.note { margin: 0 0 12px; color: var(--muted); }
-.place { display: flex; align-items: center; gap: 8px; }
-#place { flex: 1; min-width: 0; padding: 6px 12px; border-radius: 8px; background: var(--well); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: text; }
-.problem { margin: 8px 0 0; color: var(--danger); }
-.check { display: flex; align-items: center; gap: 10px; min-height: 32px; }
-.check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--accent); }
-#step-text { margin-bottom: 12px; }
-.track { height: 6px; border-radius: 3px; background: var(--well); overflow: hidden; }
-#bar { height: 100%; width: 0; border-radius: 3px; background: var(--accent); transition: width .35s ease-out; }
+header { display: flex; align-items: center; gap: var(--ds-space-150); padding: var(--ds-space-300) var(--ds-space-300) 0; }
+header > svg, .mark { flex: none; width: 40px; height: 40px; }
+.mark { display: grid; place-items: center; border-radius: var(--ds-radius-full); }
+#mark-ok { background: var(--ds-color-background-success-subtlest); color: var(--ds-color-icon-success); }
+#mark-bad { background: var(--ds-color-background-danger-subtlest); color: var(--ds-color-icon-danger); }
+h1 { margin: 0; font: var(--ds-font-heading-medium); }
+header p { margin: 0; color: var(--ds-color-text-subtle); }
+main { flex: 1; min-height: 0; padding: var(--ds-space-250) var(--ds-space-300) 0; overflow-y: auto; }
+.note { margin: 0 0 var(--ds-space-150); color: var(--ds-color-text-subtle); }
+.place { display: flex; align-items: center; gap: var(--ds-space-100); }
+#place { flex: 1; min-width: 0; padding: var(--ds-space-075) var(--ds-space-150); border-radius: var(--ds-radius-medium); background: var(--ds-elevation-surface-sunken); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; user-select: text; }
+.problem { margin: var(--ds-space-100) 0 0; color: var(--ds-color-text-danger); }
+.check { display: flex; align-items: center; gap: var(--ds-space-150); min-height: var(--ds-size-control-default); }
+.check input { flex: none; width: 16px; height: 16px; margin: 0; accent-color: var(--ds-color-background-brand-bold); }
+#step-text { margin-bottom: var(--ds-space-150); }
+.track { height: 6px; border-radius: var(--ds-radius-full); background: var(--ds-color-background-neutral); overflow: hidden; }
+#bar { height: 100%; width: 0; border-radius: var(--ds-radius-full); background: var(--ds-color-background-brand-bold); transition: width var(--ds-motion-duration-medium3) var(--ds-motion-easing-standard); }
 .error { margin: 0; overflow-wrap: anywhere; user-select: text; }
-footer { display: flex; justify-content: flex-end; gap: 8px; padding: 16px 24px; border-top: 1px solid var(--line); }
+footer { display: flex; justify-content: flex-end; gap: var(--ds-space-100); padding: var(--ds-space-200) var(--ds-space-300); border-top: var(--ds-border-width) solid var(--ds-color-border); }
 #cancel { margin-right: auto; }
-button { flex: none; min-width: 88px; height: 32px; padding: 0 16px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; font: inherit; transition: background-color .12s ease-out; }
-button:hover { background: var(--hover); }
-button.go { border-color: var(--accent); background: var(--accent); color: #fff; font-weight: 600; }
-button.go:hover { border-color: var(--accent-hover); background: var(--accent-hover); }
-button.go:disabled { opacity: .5; }
-button.go.danger { border-color: #b3261e; background: #b3261e; }
-button.go.danger:hover { border-color: #8f1e18; background: #8f1e18; }
-:focus { outline: none; }
-.keys :focus-visible { outline: 2px solid var(--tone); outline-offset: 2px; }
+button { flex: none; min-width: 88px; height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral); font-weight: var(--ds-font-weight-medium); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover { background: var(--ds-color-background-neutral-hovered); }
+button:active { background: var(--ds-color-background-neutral-pressed); }
+button.go { background: var(--ds-color-background-brand-bold); color: var(--ds-color-text-inverse); }
+button.go:hover { background: var(--ds-color-background-brand-bold-hovered); }
+button.go:active { background: var(--ds-color-background-brand-bold-pressed); }
+button.go.danger { background: var(--ds-color-background-danger-bold); }
+button.go.danger:hover { background: var(--ds-color-background-danger-bold-hovered); }
+button.go.danger:active { background: var(--ds-color-background-danger-bold-pressed); }
+button:disabled, button.go:disabled { background: var(--ds-color-background-disabled); color: var(--ds-color-text-disabled); }
+/* The default button gets focus on every step, so its ring shows only once the keyboard is in use. */
+body:not(.keys) :focus-visible { outline: none; }
 footer:not(:has(button:not([hidden]))) { display: none; }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: reduce) { #bar, button { transition: none; } }
 </style>
+<!--ICONS-->
+<script>
+// Setup runs before any settings exist, so it follows Windows light or dark.
+const dark = matchMedia('(prefers-color-scheme: dark)');
+const theme = () => document.documentElement.classList.toggle('dark', dark.matches);
+theme(); dark.onchange = theme;
+</script>
 <header>
-  <svg id="mark-logo" viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0b6e8f"/><path d="M7 11q4.500-4.800 9 0t9 0M7 16q4.500-4.800 9 0t9 0M7 21q4.500-4.800 9 0t9 0" fill="none" stroke="#fff" stroke-width="2.600" stroke-linecap="round"/></svg>
-  <svg id="mark-ok" viewBox="0 0 24 24" aria-hidden="true" hidden><circle cx="12" cy="12" r="9"/><path d="m8 12 3 3 5-6"/></svg>
-  <svg id="mark-bad" viewBox="0 0 24 24" aria-hidden="true" hidden><path d="M12 4 3 20h18zM12 10v4M12 17h.01"/></svg>
+  <svg id="mark-logo" viewBox="0 0 31 40" aria-hidden="true"><use href="#logo"></use></svg>
+  <span id="mark-ok" class="mark" hidden><svg class="i large" aria-hidden="true"><use href="#i-check"></use></svg></span>
+  <span id="mark-bad" class="mark" hidden><svg class="i large" aria-hidden="true"><use href="#i-alert"></use></svg></span>
   <div><h1 id="title"></h1><p id="subtitle"></p></div>
 </header>
 <main>
   <section id="welcome" hidden><p class="note" id="welcome-note"></p></section>
   <section id="folder" hidden>
-    <p class="note">Riffle installs here. Change the folder if you want it somewhere else.</p>
+    <p class="note">Meridian installs here. Change the folder if you want it somewhere else.</p>
     <div class="place"><div id="place"></div><button id="change">Change</button></div>
     <p class="problem" id="problem" role="alert" hidden></p>
   </section>
   <section id="shortcuts" hidden>
-    <p class="note">Choose how you want to open Riffle, then select Install.</p>
+    <p class="note">Choose how you want to open Meridian, then select Install.</p>
     <label class="check"><input id="desktop" type="checkbox" checked>Add a desktop shortcut</label>
     <label class="check"><input id="start" type="checkbox" checked>Pin to Start</label>
   </section>
   <section id="remove" hidden>
-    <p class="note">This closes Riffle and removes it from this PC. Files you downloaded stay where they are.</p>
+    <p class="note">This closes Meridian and removes it from this PC. Files you downloaded stay where they are.</p>
     <label class="check"><input id="wipe" type="checkbox">Also delete my bookmarks, history, logins and settings</label>
   </section>
   <section id="working" hidden>
@@ -70,7 +77,7 @@ footer:not(:has(button:not([hidden]))) { display: none; }
   </section>
   <section id="done" hidden>
     <p class="note" id="done-note"></p>
-    <label class="check"><input id="launch" type="checkbox" checked>Open Riffle now</label>
+    <label class="check"><input id="launch" type="checkbox" checked>Open Meridian now</label>
   </section>
   <section id="failed" hidden><p class="error" id="error" role="alert"></p></section>
 </main>
@@ -89,7 +96,7 @@ const head = (title, subtitle) => { $('title').textContent = title; $('subtitle'
 let removing = false, updating = false, place = '', at = 0;
 
 const steps = [
-  () => { show('welcome'); head('Install Riffle', 'Step 1 of 3: Welcome'); $('next').textContent = 'Next'; },
+  () => { show('welcome'); head('Install Meridian', 'Step 1 of 3: Welcome'); $('next').textContent = 'Next'; },
   () => { show('folder'); head('Choose a folder', 'Step 2 of 3: Install location'); $('next').textContent = 'Next'; },
   () => { show('shortcuts'); head('Add shortcuts', 'Step 3 of 3: Shortcuts'); $('next').textContent = 'Install'; },
 ];
@@ -106,18 +113,18 @@ function setup(folder, remove, existing, version) {
   $('place').textContent = $('place').title = folder;
   if (remove) {
     show('remove');
-    head('Uninstall Riffle', 'From ' + folder);
+    head('Uninstall Meridian', 'From ' + folder);
     $('next').textContent = 'Uninstall';
     $('next').classList.add('go', 'danger');
     $('cancel').focus(); // the safe choice has focus, so Enter never removes anything by accident
   } else if (updating) {
     show('welcome');
-    head('Update Riffle', 'To version ' + version);
-    $('welcome-note').textContent = 'Riffle is already on this PC. Your bookmarks, history and settings stay as they are. Close any open Riffle windows, then select Update.';
+    head('Update Meridian', 'To version ' + version);
+    $('welcome-note').textContent = 'Meridian is already on this PC. Your bookmarks, history and settings stay as they are. Close any open Meridian windows, then select Update.';
     $('next').textContent = 'Update';
     $('next').focus();
   } else {
-    $('welcome-note').textContent = 'Riffle is a small browser that blocks ads and trackers. Setup takes a few seconds and needs no administrator rights. Select Next to begin.';
+    $('welcome-note').textContent = 'Meridian is a small browser that blocks ads and trackers. Setup takes a few seconds and needs no administrator rights. Select Next to begin.';
     go(0);
   }
 }
@@ -130,7 +137,7 @@ function chosen(folder, problem) {
 }
 function start() {
   show('working');
-  head(removing ? 'Uninstalling Riffle' : updating ? 'Updating Riffle' : 'Installing Riffle', 'This takes a few seconds');
+  head(removing ? 'Uninstalling Meridian' : updating ? 'Updating Meridian' : 'Installing Meridian', 'This takes a few seconds');
   $('next').hidden = $('back').hidden = $('cancel').hidden = true;
   if (removing) send('uninstall', {wipe: $('wipe').checked});
   else send('install', {place, desktop: updating || $('desktop').checked, start: !updating && $('start').checked});
@@ -143,16 +150,16 @@ function progress(percent, text) {
 function finished(pinned) {
   show('done');
   mark('ok');
-  head(updating ? 'Riffle is updated' : 'Riffle is installed', 'Select Finish to start browsing');
-  $('done-note').textContent = pinned ? 'You can remove Riffle any time from Windows Settings, Apps.' : 'To keep it on your taskbar: open Riffle, right-click its taskbar icon, then choose Pin to taskbar.';
+  head(updating ? 'Meridian is updated' : 'Meridian is installed', 'Select Finish to start browsing');
+  $('done-note').textContent = pinned ? 'You can remove Meridian any time from Windows Settings, Apps.' : 'To keep it on your taskbar: open Meridian, right-click its taskbar icon, then choose Pin to taskbar.';
   $('finish').hidden = false;
   $('finish').focus();
 }
 function removed() {
   show('done');
   mark('ok');
-  head('Riffle has been removed', '');
-  $('done-note').textContent = $('wipe').checked ? 'Your Riffle data was deleted too.' : 'Your bookmarks, history and settings were kept, in case you install Riffle again.';
+  head('Meridian has been removed', '');
+  $('done-note').textContent = $('wipe').checked ? 'Your Meridian data was deleted too.' : 'Your bookmarks, history and settings were kept, in case you install Meridian again.';
   $('launch').parentElement.hidden = true;
   $('launch').checked = false;
   $('finish').hidden = false;
@@ -161,7 +168,7 @@ function removed() {
 function failed(text) {
   show('failed');
   mark('bad');
-  head(removing ? 'Riffle was not removed' : updating ? 'Riffle was not updated' : 'Riffle was not installed', '');
+  head(removing ? 'Meridian was not removed' : updating ? 'Meridian was not updated' : 'Meridian was not installed', '');
   $('error').textContent = text;
   $('cancel').hidden = false;
   $('cancel').textContent = 'Close';

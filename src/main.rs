@@ -19,6 +19,7 @@ use std::sync::{Mutex, OnceLock};
 use std::time::{Duration, Instant};
 use webview2_com::Microsoft::Web::WebView2::Win32::*;
 use webview2_com::{WebResourceRequestedEventHandler, take_pwstr};
+use webview2_com::{BytesReceivedChangedEventHandler, DownloadStartingEventHandler, StateChangedEventHandler};
 use webview2_com::{AcceleratorKeyPressedEventHandler, AddScriptToExecuteOnDocumentCreatedCompletedHandler, BrowserExtensionEnableCompletedHandler, BrowserExtensionRemoveCompletedHandler, CallDevToolsProtocolMethodCompletedHandler, ContainsFullScreenElementChangedEventHandler, GetProcessExtendedInfosCompletedHandler, NavigationCompletedEventHandler, NavigationStartingEventHandler, ProcessFailedEventHandler, ProfileAddBrowserExtensionCompletedHandler, ProfileGetBrowserExtensionsCompletedHandler};
 use windows::Win32::Foundation::{COLORREF, CloseHandle, HWND};
 use windows::Win32::System::ProcessStatus::{K32GetProcessMemoryInfo, PROCESS_MEMORY_COUNTERS, PROCESS_MEMORY_COUNTERS_EX};
@@ -34,8 +35,8 @@ use windows::core::{BOOL, Interface, PCWSTR, PWSTR, w};
 use wry::{MemoryUsageLevel, NewWindowResponse, PageLoadEvent, Rect, WebContext, WebView, WebViewBuilder, WebViewBuilderExtWindows, WebViewExtWindows};
 
 const WINDOW_COLOR: (u8, u8, u8, u8) = (0x8a, 0x95, 0x9c, 0xff); // only ever seen as the DevTools divider
-const RELEASES: &str = "https://github.com/gagankarthik/riffle-browser/releases/download";
-const LATEST_RELEASE: &str = "https://api.github.com/repos/gagankarthik/riffle-browser/releases/latest";
+const RELEASES: &str = "https://github.com/gagankarthik/meridian/releases/download";
+const LATEST_RELEASE: &str = "https://api.github.com/repos/gagankarthik/meridian/releases/latest";
 const UPDATE_GAP_SECS: u64 = 86_400; // how often GitHub is asked
 const UPDATE_WAKE_SECS: u64 = 6 * 3600; // so a browser left open for days still updates
 const UPDATE_OPEN_GAP_SECS: u64 = 60; // two windows opened together ask once
@@ -50,36 +51,45 @@ const POPUP_MIN_GAP_MS: u128 = 1000;
 const SCRIPTLETS_JS: &str = include_str!("scriptlets.js");
 const TOOLBAR_HTML: &str = include_str!("toolbar.html");
 const PANEL_HTML: &str = include_str!("panel.html");
-const ICONS_HTML: &str = include_str!("icons.html");
+// Every built-in page gets the design tokens with the icon sprite, through its <!--ICONS--> placeholder.
+const ICONS_HTML: &str = concat!("<style>", include_str!("tokens.css"), "</style>", include_str!("icons.html"));
 const MUSIC_HTML: &str = include_str!("music.html");
 const MENU_HTML: &str = include_str!("menu.html");
 const SHIELD_HTML: &str = include_str!("shield.html");
+const HOVERCARD_HTML: &str = include_str!("hovercard.html");
+const HOVERCARD_WIDTH: f64 = 280.0;
 const BOOKMARK_HTML: &str = include_str!("bookmark.html");
 const ZOOM_HTML: &str = include_str!("zoom.html");
 const TAB_MENU_HTML: &str = include_str!("tabmenu.html");
 const MARKS_HTML: &str = include_str!("marks.html");
 const GROUP_HTML: &str = include_str!("group.html");
-const FULLSCREEN_EXIT_HTML: &str = r#"<!doctype html><html lang="en"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>Riffle exit fullscreen</title><style>html,body{margin:0;height:100%;background:#202124}button{display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;background:none;color:#fff;cursor:pointer}button:hover{background:#3c4043}svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2;stroke-linecap:round}</style><button aria-label="Exit fullscreen" title="Exit fullscreen (Esc)" onclick="window.ipc.postMessage(JSON.stringify({cmd:'fullscreen_exit'}))"><svg viewBox="0 0 24 24"><path d="M18 6 6 18M6 6l12 12"/></svg></button></html>"#;
+const FULLSCREEN_EXIT_HTML: &str = r##"<!doctype html><html lang="en" class="dark"><meta charset="utf-8"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'"><title>Meridian exit fullscreen</title><style>html,body{height:100%;background:var(--ds-elevation-surface-overlay)}button{display:grid;place-items:center;width:100%;height:100%;padding:0;border:0;background:var(--ds-color-background-neutral-subtle);color:var(--ds-color-icon);cursor:pointer;transition:background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard)}button:hover{background:var(--ds-color-background-neutral-subtle-hovered);color:var(--ds-color-text)}button:active{background:var(--ds-color-background-neutral-subtle-pressed)}button:focus-visible{outline-offset:-4px}</style><!--ICONS--><button aria-label="Exit fullscreen" title="Exit fullscreen (Esc)" onclick="window.ipc.postMessage(JSON.stringify({cmd:'fullscreen_exit'}))"><svg class="i large" aria-hidden="true"><use href="#i-close"></use></svg></button></html>"##;
 const TAB_SEARCH_HTML: &str = include_str!("tabsearch.html");
 const ERROR_HTML: &str = include_str!("error.html");
 const SLOW_HTML: &str = include_str!("slow.html");
 const SLOW_SECS: u64 = 12; // a page with nothing to show after this long gets a note
 const SLOW_NOTE: (f64, f64) = (380.0, 120.0);
 const WELCOME_HTML: &str = include_str!("welcome.html");
-const WELCOME_URL: &str = "riffle:welcome";
-const WELCOME_FOR: &str = "0.5"; // change when welcome.html lists new features, and it shows once more
+const WELCOME_URL: &str = "meridian:welcome";
+const OLD_WELCOME_URL: &str = "riffle:welcome"; // what Riffle called it, still in old sessions and closed tabs
+const WELCOME_FOR: &str = "0.5-meridian"; // change when welcome.html lists new features, and it shows once more
 const READER_JS: &str = include_str!("reader.js");
 const TAB_MENU_SIZE: (f64, f64) = (240.0, 272.0);
-const TAB_SEARCH_SIZE: (f64, f64) = (480.0, 380.0);
+const TAB_SEARCH_SIZE: (f64, f64) = (560.0, 460.0);
 const MARKS_WIDTH: f64 = 280.0;
 const MARK_MENU: (f64, f64) = (240.0, 208.0);
 const FULLSCREEN_EXIT_SIZE: f64 = 56.0;
 const FULLSCREEN_EXIT_AWAY: i32 = 140; // how far down the cursor goes before the X leaves
 const TAB_SIDEBAR_WIDTH: f64 = 240.0;
 const TAB_SIDEBAR_NARROW: f64 = 48.0; // icons only, in a small window
-const GROUP_DIALOG: (f64, f64) = (264.0, 136.0);
+const GROUP_DIALOG: (f64, f64) = (288.0, 192.0); // group.html: 16 padding + 40 name + 12 + 24 colours + 12 + 32 buttons + 8 + 32 save button + 16
+const SAVED_GROUPS_MAX: usize = 50;
+const SAVED_GROUP_TABS: usize = 50;
 // White text on each of these passes 4.5:1.
-const GROUP_COLORS: &[(&str, &str)] = &[("#5f6b73", "Grey"), ("#1a66c9", "Blue"), ("#0b6e8f", "Teal"), ("#1a7f37", "Green"), ("#9a6700", "Amber"), ("#c5221f", "Red"), ("#b3186d", "Pink"), ("#7b3fc4", "Purple")];
+// From the brand palette (blue, purple, saffron, lime, black), darkened where needed; white text on each passes 4.5:1.
+const GROUP_COLORS: &[(&str, &str)] = &[("#666666", "Grey"), ("#1868db", "Blue"), ("#964ac0", "Purple"), ("#8f5b00", "Saffron"), ("#4c6b1f", "Lime"), ("#c9372c", "Red"), ("#000000", "Black")];
+// Colours saved by 0.5.0 and earlier, and the current colour each becomes.
+const OLD_GROUP_COLORS: &[(&str, &str)] = &[("#5f6b73", "#666666"), ("#1a66c9", "#1868db"), ("#0b6e8f", "#1868db"), ("#1a7f37", "#4c6b1f"), ("#9a6700", "#8f5b00"), ("#c5221f", "#c9372c"), ("#b3186d", "#964ac0"), ("#7b3fc4", "#964ac0")];
 const IMPORT_LIMIT: usize = 5000;
 const ZOOM_POPUP: (f64, f64) = (248.0, 52.0);
 const ZOOM_LEVELS: &[f64] = &[0.25, 0.33, 0.5, 0.67, 0.75, 0.8, 0.9, 1.0, 1.1, 1.25, 1.5, 1.75, 2.0, 2.5, 3.0, 4.0, 5.0]; // the steps Chrome and Edge use
@@ -97,6 +107,7 @@ const INSTALL_HTML: &str = include_str!("install.html");
 const SUGGEST_HTML: &str = include_str!("suggest.html");
 const DOWNLOAD_HTML: &str = include_str!("download.html");
 const DOWNLOAD_BUBBLE: (f64, f64) = (340.0, 104.0);
+const DOWNLOAD_UPDATE_SECS: f64 = 0.25; // progress reaches the pages at most 4 times a second
 const DEVTOOLS_CLOSE: f64 = 32.0; // the close button laid over the right end of DevTools' own tab row, where Chrome and Edge put theirs
 const DEVTOOLS_HTML: &str = include_str!("devtools.html");
 const DEVTOOLS_ARMED_SECS: u64 = 3; // after asking for DevTools, how long a new engine window is taken to be it
@@ -112,10 +123,11 @@ const SUGGEST_MAX_SEARCH: usize = 5;
 const HISTORY_LIMIT: usize = 5000;
 const DOWNLOADS_KEPT: usize = 200;
 const HISTORY_COMPACT_BYTES: u64 = 2_000_000;
-const DEFAULT_ACCENT: &str = "#0b6e8f";
+const DEFAULT_ACCENT: &str = "#1868db"; // brand blue
+const OLD_DEFAULT_ACCENT: &str = "#0b6e8f"; // 0.5.0 and earlier saved this when left unchanged
 
 // The same public lists uBlock Origin and Brave build on. Downloaded rather than bundled, so they stay
-// current without a new Riffle release. BLOCKED_HOSTS covers the moment before they have loaded.
+// current without a new Meridian release. BLOCKED_HOSTS covers the moment before they have loaded.
 const FILTER_LISTS: &[(&str, &str)] = &[
     ("easylist.txt", "https://easylist.to/easylist/easylist.txt"),
     ("easyprivacy.txt", "https://easylist.to/easylist/easyprivacy.txt"),
@@ -126,6 +138,8 @@ const FILTER_LISTS: &[(&str, &str)] = &[
     ("ublock-quick-fixes.txt", "https://ublockorigin.github.io/uAssets/filters/quick-fixes.min.txt"),
     ("peter-lowe.txt", "https://pgl.yoyo.org/adservers/serverlist.php?hostformat=adblockplus&showintro=0&mimetype=plaintext"),
 ];
+// Added to FILTER_LISTS while "Hide cookie banners" is on. It hides the notices; it never answers them.
+const COOKIE_LIST: (&str, &str) = ("ublock-cookies.txt", "https://ublockorigin.github.io/uAssets/filters/annoyances-cookies.txt");
 // The small scripts uBlock's rules call on, for ads and anti-adblock walls that blocking requests cannot stop.
 const SCRIPTLETS: (&str, &str) = ("scriptlets.json", "https://raw.githubusercontent.com/brave/adblock-resources/master/dist/resources.json");
 const MENU_TRUST_SECS: u64 = 15;
@@ -141,6 +155,7 @@ static SEED_ENGINE: OnceLock<Engine> = OnceLock::new();
 static POPUP_ENGINE: OnceLock<Engine> = OnceLock::new();
 static ALLOWED_SITES: Mutex<Vec<String>> = Mutex::new(Vec::new());
 static POPUP_SITES: Mutex<Vec<String>> = Mutex::new(Vec::new());
+static HTTPS_ONLY: Mutex<Option<Vec<String>>> = Mutex::new(None); // Some(sites the user lets load over http) while HTTPS-only mode is on
 static DOWNLOAD_PREFS: Mutex<(String, bool)> = Mutex::new((String::new(), false)); // (folder, ask each time), read when a download starts
 
 // The three dots menu: (label, shortcut, icon, action). An empty label is a divider.
@@ -151,6 +166,7 @@ const MENU: &[(&str, &str, &str, &str)] = &[
     ("Reopen closed tab", "Ctrl+Shift+T", "reopen", "reopen_tab"),
     ("", "", "", ""),
     ("Bookmarks", "Ctrl+Shift+O", "star", "bookmarks"),
+    ("Saved groups", "", "folder", "saved_groups"),
     ("History", "Ctrl+H", "clock", "history"),
     ("Downloads", "Ctrl+J", "download", "downloads"),
     ("", "", "", ""),
@@ -159,7 +175,7 @@ const MENU: &[(&str, &str, &str, &str)] = &[
     ("Music and volume", "", "music", "music_dialog"),
     ("Picture in picture", "Ctrl+Shift+P", "pip", "picture_in_picture"),
     ("Extensions", "", "extension", "extensions"),
-    ("Search tabs", "Ctrl+Shift+A", "tabs", "tab_search"),
+    ("Search tabs and commands", "Ctrl+K", "tabs", "tab_search"),
     ("Reader mode", "", "book", "reader"),
     ("", "", "", ""),
     ("Cast screen", "Win+K", "cast", "cast"),
@@ -177,7 +193,19 @@ const DEVELOPER_MENU: &[(&str, &str, &str, &str)] = &[
     ("", "", "", ""),
     ("Close", "", "close", "menu_close"),
 ];
+// Command bar actions the menus lack. Clearing data only opens Settings, so a stray Enter clears nothing.
+const COMMAND_EXTRAS: &[(&str, &str, &str, &str)] = &[
+    ("Zoom in", "Ctrl+Plus", "zoom-in", "zoom_in"),
+    ("Zoom out", "Ctrl+Minus", "zoom-out", "zoom_out"),
+    ("Reset zoom", "Ctrl+0", "search", "zoom_reset"),
+    ("Clear browsing data", "", "trash", "settings"),
+];
 const MENU_WIDTH: f64 = 280.0;
+
+/// What the command bar may run: menu items that do something by themselves, plus COMMAND_EXTRAS.
+fn command_actions() -> impl Iterator<Item = &'static (&'static str, &'static str, &'static str, &'static str)> {
+    MENU.iter().chain(DEVELOPER_MENU).chain(COMMAND_EXTRAS).filter(|m| !m.0.is_empty() && !matches!(m.3, "developer" | "menu_back" | "menu_close" | "zoom" | "tab_search"))
+}
 
 const BLOCKED_HOSTS: &[&str] = &[
     "doubleclick.net", "googlesyndication.com", "googleadservices.com", "google-analytics.com",
@@ -216,12 +244,12 @@ const AD_SCRIPT: &str = r#"
   };
   css();
   // Tells the browser whether each click was on a real link, so pop-ups and redirects it did not explain can be stopped.
-  // shortcut: a page aiming at Riffle could post click:1 itself. Would need WebView2's own gesture flag, which wry hides.
+  // shortcut: a page aiming at Meridian could post click:1 itself. Would need WebView2's own gesture flag, which wry hides.
   const link = e => e.target.closest?.('a[href]');
   addEventListener('click', e => {
     if (!e.isTrusted) return;
     const a = link(e);
-    if (a && !window.__riffleAllow) {
+    if (a && !window.__meridianAllow) {
       const site = host => host.split('.').slice(-2).join('.');
       const look = getComputedStyle(a);
       const box = a.getBoundingClientRect();
@@ -332,12 +360,12 @@ const PROCEDURAL_SCRIPT: &str = r#"
 })
 "#;
 
-// Forwards browser shortcuts from Riffle's own pages. Web pages never get this: see native_keys.
+// Forwards browser shortcuts from Meridian's own pages. Web pages never get this: see native_keys.
 const KEY_SCRIPT: &str = r#"
 if (window === top) addEventListener('keydown', e => {
   if (e.key === 'F12') { e.preventDefault(); return window.ipc.postMessage('dev_tools'); }
   if (!e.ctrlKey || e.altKey) return;
-  const name = {A: 'tab_search', '+': 'zoom_in', '=': 'zoom_in', '-': 'zoom_out', _: 'zoom_out', 0: 'zoom_reset', t: 'new_tab', w: 'close_tab', l: 'focus_address', d: 'bookmark', h: 'history', j: 'downloads', T: 'reopen_tab', N: 'private_tab', O: 'bookmarks', I: 'dev_tools', u: 'view_source', Tab: e.shiftKey ? 'prev_tab' : 'next_tab'}[e.key];
+  const name = {A: 'tab_search', k: 'tab_search', '+': 'zoom_in', '=': 'zoom_in', '-': 'zoom_out', _: 'zoom_out', 0: 'zoom_reset', t: 'new_tab', w: 'close_tab', l: 'focus_address', d: 'bookmark', h: 'history', j: 'downloads', T: 'reopen_tab', N: 'private_tab', O: 'bookmarks', I: 'dev_tools', u: 'view_source', Tab: e.shiftKey ? 'prev_tab' : 'next_tab'}[e.key];
   if (name) { e.preventDefault(); window.ipc.postMessage(name); }
 }, true);
 "#;
@@ -368,11 +396,13 @@ struct Guard {
     click_link: Option<String>, // where the clicked link goes, until that navigation starts
     blocked: u32,
     stopped: Option<String>, // the last pop-up or redirect stopped, which the shield offers to open
+    upgraded: Option<String>, // the host HTTPS-only mode moved to https, until a page loads, so a failure or a redirect back to http is caught
+    insecure: bool, // the error page showing is HTTPS-only mode's, whose button lets the site load over http from now on
 }
 
 impl Guard {
     fn new() -> Rc<RefCell<Guard>> {
-        Rc::new(RefCell::new(Guard { top_url: String::new(), nav_url: String::new(), vouched_until: Instant::now(), last_click: None, click_link: None, blocked: 0, stopped: None }))
+        Rc::new(RefCell::new(Guard { top_url: String::new(), nav_url: String::new(), vouched_until: Instant::now(), last_click: None, click_link: None, blocked: 0, stopped: None, upgraded: None, insecure: false }))
     }
     fn vouch(&mut self) {
         self.vouched_until = Instant::now() + Duration::from_secs(VOUCH_SECS);
@@ -386,8 +416,9 @@ impl Guard {
 }
 
 enum Msg {
-    DownloadStarted(u64, String, String),
-    DownloadDone(u64, String, Option<String>, bool),
+    DownloadStarted(u64, String, String, bool),   // tab, address, file path, private
+    DownloadProgress(String, i64, i64, f64, bool), // file path, bytes so far, total (0 if unknown), bytes a second, paused
+    DownloadDone(u64, String, &'static str),       // tab, file path, "done", "failed" or "canceled"
     IdleCheck,
     Key(u64, &'static str),
     Refresh,
@@ -403,6 +434,8 @@ enum Msg {
     TabCrashed(u64),
     NavStarted(u64),
     NavFinished(u64, COREWEBVIEW2_WEB_ERROR_STATUS, bool),
+    Upgrade(u64, String),  // HTTPS-only mode: load this https address in place of the http one
+    Insecure(u64, String), // HTTPS-only mode: this http address has no working https version
     SlowCheck(u64, u64),
     Extensions(Vec<(String, String, bool)>),
     ExtensionAdded(bool),
@@ -470,7 +503,7 @@ struct Browser {
     window: Window,
     context: WebContext,
     window_shown: bool,
-    ui_context: Option<WebContext>, // agent mode only: keeps Riffle's own interface out of the agent's reach
+    ui_context: Option<WebContext>, // agent mode only: keeps Meridian's own interface out of the agent's reach
     args: String,
     proxy: EventLoopProxy<Msg>,
     toolbar: Option<WebView>,
@@ -506,6 +539,8 @@ struct Browser {
     divider_drag: bool,
     download_bubble: Option<Popup>,
     download_shown: Value,
+    download_progress: std::collections::HashMap<String, Value>, // this window's running downloads, by file path
+    private_downloads: Vec<Value>,                               // like downloads, but never saved
     suggest: Option<Popup>,
     suggest_items: Vec<Value>,
     suggest_query: String,
@@ -536,16 +571,19 @@ struct Browser {
     bookmark_url: String, // the bookmark that dialog is editing, kept in case the tab moves on
     bookmark_added: bool, // just now, rather than opened to edit
     shield_height: f64, // measured by the dialog, since its text varies
+    hover_card: Option<Popup>, // kept between hovers and only hidden, so moving along the tabs is quick
+    hover_tab: Option<(u64, [f64; 4], bool)>, // the tab shown, its rect in the window, and whether it is in the side list
+    hover_height: f64,
 }
 
 fn main() {
     let args: Vec<String> = std::env::args().collect();
     let has = |flag: &str| args.iter().any(|a| a == flag);
-    // The file name works like a flag, so a copy named RiffleSetup.exe is an installer and uninstall.exe an uninstaller.
+    // The file name works like a flag, so a copy named MeridianSetup.exe is an installer and uninstall.exe an uninstaller.
     let stem = std::env::current_exe().ok().and_then(|e| e.file_stem().map(|s| s.to_string_lossy().to_lowercase())).unwrap_or_default();
     if has("--install") || stem.contains("setup") {
         if let Err(e) = run_setup(false) {
-            show_error(&format!("Could not start Riffle Setup: {e}"));
+            show_error(&format!("Could not start Meridian Setup: {e}"));
         }
         return;
     }
@@ -553,12 +591,12 @@ fn main() {
         // Never removes a folder this copy does not own.
         if !is_installed() {
             if !has("--silent") {
-                show_error("This copy of Riffle is not the installed one, so there is nothing to remove.");
+                show_error("This copy of Meridian is not the installed one, so there is nothing to remove.");
             }
         } else if has("--silent") {
             let _ = uninstall_app(false, |_, _| ()); // no dialogs at all, since nobody may be there to answer one
         } else if let Err(e) = run_setup(true) {
-            show_error(&format!("Could not uninstall Riffle: {e}"));
+            show_error(&format!("Could not uninstall Meridian: {e}"));
         }
         return;
     }
@@ -568,11 +606,14 @@ fn main() {
 }
 
 fn run() -> Result<(), Box<dyn std::error::Error>> {
+    if migrate_from_riffle() {
+        return Ok(()); // the copy in Meridian's folder has taken over
+    }
     let agent_mode = std::env::args().any(|a| a == "--agent");
     let private_window = std::env::args().any(|a| a == "--private");
     let event_loop = EventLoopBuilder::<Msg>::with_user_event().build();
     let window = WindowBuilder::new()
-        .with_title(if private_window { "Riffle Private" } else { "Riffle" })
+        .with_title(if private_window { "Meridian Private" } else { "Meridian" })
         .with_decorations(false) // the tab row replaces the title bar
         .with_maximized(true) // fills whatever screen it opens on, and Windows keeps it clear of the taskbar
         .with_inner_size(LogicalSize::new(1200.0, 800.0)) // what the restore button returns to
@@ -583,7 +624,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     window.set_background_color(Some(WINDOW_COLOR));
     set_window_alpha(window.hwnd() as isize, Some(0)); // clear until the toolbar has drawn, so there's never an empty window
     let data_dir = std::env::var_os("LOCALAPPDATA")
-        .map(|d| std::path::PathBuf::from(d).join("Riffle"))
+        .map(|d| std::path::PathBuf::from(d).join("Meridian"))
         .ok_or("LOCALAPPDATA is not set")?;
     std::fs::create_dir_all(&data_dir)?;
     let settings = sanitize_settings(&load_json(&data_dir.join("settings.json")));
@@ -595,7 +636,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
     }
     if adblock {
         let _ = SEED_ENGINE.set(seed_engine());
-        load_filters(data_dir.clone(), !private_window); // two windows must not download over each other
+        load_filters(data_dir.clone(), !private_window, settings["hide_cookie_banners"] == true); // two windows must not download over each other
     }
     let site_zoom = if private_window { json!({}) } else { load_json(&data_dir.join("zoom.json")) };
     let mut browser = Browser {
@@ -603,7 +644,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         context: WebContext::new(Some(data_dir.clone())),
         // A second engine process, so it costs memory only while agent mode is on.
         window_shown: false,
-        ui_context: ((agent_mode || agent_setting) && std::env::var_os("RIFFLE_AGENT_SEE_UI").is_none()).then(|| WebContext::new(Some(data_dir.join("agent-ui")))),
+        ui_context: ((agent_mode || agent_setting) && std::env::var_os("MERIDIAN_AGENT_SEE_UI").is_none()).then(|| WebContext::new(Some(data_dir.join("agent-ui")))),
         args: browser_args(agent_mode || agent_setting),
         proxy: event_loop.create_proxy(),
         toolbar: None,
@@ -639,6 +680,8 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         divider_drag: false,
         download_bubble: None,
         download_shown: Value::Null,
+        download_progress: Default::default(),
+        private_downloads: Vec::new(),
         suggest: None,
         suggest_items: Vec::new(),
         suggest_query: String::new(),
@@ -669,12 +712,15 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         bookmark_url: String::new(),
         bookmark_added: false,
         shield_height: 200.0,
+        hover_card: None,
+        hover_tab: None,
+        hover_height: 80.0,
     };
     browser.build_toolbar()?;
     browser.apply_tab_position();
     let show_proxy = event_loop.create_proxy();
     std::thread::spawn(move || {
-        std::thread::sleep(Duration::from_secs(3)); // a toolbar that never reports must not leave Riffle invisible
+        std::thread::sleep(Duration::from_secs(3)); // a toolbar that never reports must not leave Meridian invisible
         drop(show_proxy.send_event(Msg::Toolbar(json!({"cmd": "painted"}).to_string())));
     });
     let start = std::env::args().skip(1).find(|a| !a.starts_with("--")).and_then(|a| address_to_url(&a, browser.search()));
@@ -716,6 +762,7 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
         match event {
             Event::WindowEvent { window_id, .. } if window_id != browser.window.id() => {}
             Event::WindowEvent { event: WindowEvent::Moved(_), .. } => {
+                browser.hide_hover_card();
                 browser.music = None;
                 browser.menu = None;
                 browser.shield = None;
@@ -786,6 +833,13 @@ fn run() -> Result<(), Box<dyn std::error::Error>> {
             _ => {}
         }
     });
+}
+
+/// Where a tab's hover card goes: under the tab, or right of it in the side list, kept inside the window.
+fn hover_card_spot(tab: [f64; 4], side: bool, window: (f64, f64), card: (f64, f64)) -> (f64, f64) {
+    let [x, y, w, h] = tab;
+    let (x, y) = if side { (x + w + 4.0, y) } else { (x, y + h + 4.0) };
+    (x.min(window.0 - card.0).max(0.0), y.min(window.1 - card.1).max(0.0))
 }
 
 /// For the toolbar, dialogs and pages. In agent mode they run without the debugging port, so agents see only real tabs.
@@ -862,7 +916,7 @@ impl Browser {
         } else if self.sidebar.is_none() {
             let proxy = self.proxy.clone();
             let bounds = self.side_bounds();
-            let html = TOOLBAR_HTML.replace("<title>Riffle toolbar</title>", "<title>Riffle tabs</title>").replace("<!--ICONS-->", &format!("{ICONS_HTML}<script>document.documentElement.classList.add('side')</script>"));
+            let html = TOOLBAR_HTML.replace("<title>Meridian toolbar</title>", "<title>Meridian tabs</title>").replace("<!--ICONS-->", &format!("{}<script>document.documentElement.classList.add('side')</script>", self.page_head()));
             let built = ui_view_builder(&mut self.ui_context, &mut self.context, &self.args)
                 .with_browser_extensions_enabled(true)
                 .with_bounds(bounds)
@@ -924,10 +978,11 @@ impl Browser {
     fn build_toolbar(&mut self) -> wry::Result<()> {
         let proxy = self.proxy.clone();
         let bounds = self.bounds(true);
+        let head = self.page_head();
         let view = ui_view_builder(&mut self.ui_context, &mut self.context, &self.args)
             .with_browser_extensions_enabled(true)
             .with_bounds(bounds)
-            .with_html(TOOLBAR_HTML.replace("<!--ICONS-->", ICONS_HTML))
+            .with_html(TOOLBAR_HTML.replace("<!--ICONS-->", &head))
             .with_initialization_script(KEY_SCRIPT)
             .with_drag_drop_handler(|_| true) // a dropped link must not replace trusted UI with a web page
             .with_navigation_handler(is_built_in_page)
@@ -959,6 +1014,13 @@ impl Browser {
         Rect { position: LogicalPosition::new(x, NAV_ROW_BOTTOM).into(), size: ViewSize::new(width, height).into() }
     }
 
+    /// Tokens, icons, the accent and the animation choice, for a built-in page's <!--ICONS--> placeholder.
+    /// The accent is a sanitized #rrggbb setting, so it is safe inside a style block.
+    fn page_head(&self) -> String {
+        let calm = if self.settings["reduce_motion"] == true { "<script>document.documentElement.classList.add('calm')</script>" } else { "" };
+        format!("{ICONS_HTML}<style>:root{{--accent:{}}}</style>{calm}", self.settings["accent"].as_str().unwrap_or(DEFAULT_ACCENT))
+    }
+
     fn build_popup(&mut self, target: &EventLoopWindowTarget<Msg>, html: &str, title: &str, area: Rect, focus: bool) -> Option<Popup> {
         let size = area.size.to_logical::<f64>(self.window.scale_factor());
         let built = WindowBuilder::new()
@@ -980,12 +1042,13 @@ impl Browser {
         };
         round_corners(window.hwnd() as _);
         let proxy = self.proxy.clone();
+        let head = self.page_head();
         let built = ui_view_builder(&mut self.ui_context, &mut self.context, &self.args)
             .with_browser_extensions_enabled(true)
             .with_focused(focus) // on by default, which would pull typing out of the address bar
             .with_initialization_script(KEY_SCRIPT)
             .with_bounds(Rect { position: LogicalPosition::new(0.0, 0.0).into(), size: area.size })
-            .with_html(html.replace("<!--ICONS-->", ICONS_HTML))
+            .with_html(html.replace("<!--ICONS-->", &head))
             .with_drag_drop_handler(|_| true)
             .with_navigation_handler(is_built_in_page)
             .with_ipc_handler(move |req| drop(proxy.send_event(Msg::Toolbar(req.body().clone()))))
@@ -1022,7 +1085,7 @@ impl Browser {
         let Some(tab) = self.tabs.iter().find(|t| t.id == id) else { return };
         let Some(view) = &tab.view else { return };
         if site_is_allowed(&tab.url) {
-            let _ = view.evaluate_script("window.__riffleAllow = true");
+            let _ = view.evaluate_script("window.__meridianAllow = true");
         } else if is_web(&tab.url) {
             let script = early_script(engine, &tab.url);
             if !script.is_empty() {
@@ -1042,7 +1105,7 @@ impl Browser {
         if self.shield.take().is_some() || self.shield_closed.elapsed().as_millis() < 300 {
             return;
         }
-        self.shield = self.build_popup(target, SHIELD_HTML, "Riffle shield", self.shield_bounds(), true);
+        self.shield = self.build_popup(target, SHIELD_HTML, "Meridian shield", self.shield_bounds(), true);
     }
 
     fn render_shield(&self) {
@@ -1051,15 +1114,65 @@ impl Browser {
         shield.place(&self.window, self.shield_bounds());
         let guard = tab.guard.borrow();
         let site = Url::parse(&tab.url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or_default();
-        let state = json!({"blocked": guard.blocked, "target": guard.stopped, "site": site, "on": !site_is_allowed(&tab.url), "popups": popups_are_allowed(&tab.url), "month": if self.private_window { 0 } else { blocked_this_month(&self.data_dir) }, "theme": self.settings["theme"], "private": tab.private});
+        let state = json!({"blocked": guard.blocked, "target": guard.stopped, "site": site, "on": !site_is_allowed(&tab.url), "popups": popups_are_allowed(&tab.url), "month": if self.private_window { 0 } else { blocked_this_month(&self.data_dir) }, "theme": self.settings["theme"], "private": tab.private,
+            "zoom": (tab.zoom * 100.0).round() as u32,
+            // Only where HTTPS-only mode would act: local and private-network sites are always left on http.
+            "https_only": self.settings["https_only"] == true && https_upgrade(&format!("http://{site}/"), &[]).is_some(),
+            "secure": !self.settings["http_sites"].as_array().is_some_and(|s| s.iter().any(|h| *h == site.as_str()))});
         let _ = shield.evaluate_script(&format!("render({state})"));
+    }
+
+    fn hover_card_bounds(&self) -> Option<Rect> {
+        let (_, rect, side) = self.hover_tab?;
+        let scale = self.window.scale_factor();
+        let size = self.window.inner_size().to_logical::<f64>(scale);
+        let offset = if side { self.side_bounds().position.to_logical::<f64>(scale) } else { LogicalPosition::new(0.0, 0.0) };
+        let card = (HOVERCARD_WIDTH.min(size.width), self.hover_height.min(size.height));
+        let (x, y) = hover_card_spot([rect[0] + offset.x, rect[1] + offset.y, rect[2], rect[3]], side, (size.width, size.height), card);
+        Some(Rect { position: LogicalPosition::new(x, y).into(), size: ViewSize::new(card.0, card.1).into() })
+    }
+
+    /// From the toolbar or side list, which send the tab's rect in their own page coordinates.
+    fn show_hover_card(&mut self, target: &EventLoopWindowTarget<Msg>, command: &Value) {
+        let Some(id) = command["id"].as_u64().filter(|id| self.tabs.iter().any(|t| t.id == *id)) else { return self.hide_hover_card() };
+        let num = |key: &str| command[key].as_f64().filter(|v| v.is_finite()).unwrap_or(0.0).clamp(-10_000.0, 10_000.0);
+        let fresh = self.hover_tab.is_none();
+        self.hover_tab = Some((id, [num("x"), num("y"), num("w").max(0.0), num("h").max(0.0)], command["side"] == true));
+        if self.hover_card.is_none() {
+            let area = self.hover_card_bounds().unwrap_or(Rect { position: LogicalPosition::new(0.0, 0.0).into(), size: ViewSize::new(HOVERCARD_WIDTH, self.hover_height).into() });
+            self.hover_card = self.build_popup(target, HOVERCARD_HTML, "Meridian tab card", area, false);
+            if let Some(card) = &self.hover_card {
+                // SAFETY: a window this thread made. It stays hidden until the card has measured itself.
+                unsafe { let _ = ShowWindow(HWND(card.window.hwnd() as _), SW_HIDE); }
+            }
+            return; // hovercard_ready renders it
+        }
+        self.render_hover_card(fresh);
+    }
+
+    fn render_hover_card(&self, fresh: bool) {
+        let (Some(card), Some((id, _, _))) = (&self.hover_card, self.hover_tab) else { return };
+        let Some(tab) = self.tabs.iter().find(|t| t.id == id) else { return };
+        let host = Url::parse(&tab.url).ok().and_then(|u| u.host_str().map(|h| h.trim_start_matches("www.").to_string())).unwrap_or_default();
+        let group = tab.group.and_then(|g| self.groups.iter().find(|x| x.id == g));
+        let state = json!({"title": tab.title, "host": host, "asleep": tab.view.is_none(), "playing": tab.media.is_some_and(|(playing, _)| playing), "private": tab.private, "group": group.map(|g| g.name.clone()), "groupColor": group.map(|g| g.color.clone()), "theme": self.settings["theme"], "privateWindow": self.private_window, "fresh": fresh});
+        let _ = card.evaluate_script(&format!("render({state})"));
+    }
+
+    fn hide_hover_card(&mut self) {
+        if self.hover_tab.take().is_some() {
+            if let Some(card) = &self.hover_card {
+                // SAFETY: a window this thread made.
+                unsafe { let _ = ShowWindow(HWND(card.window.hwnd() as _), SW_HIDE); }
+            }
+        }
     }
 
     fn toggle_music(&mut self, target: &EventLoopWindowTarget<Msg>) {
         if self.music.take().is_some() || self.music_closed.elapsed().as_millis() < 300 {
             return; // the click that blurred the dialog closed it, and must not reopen it
         }
-        self.music = self.build_popup(target, MUSIC_HTML, "Riffle music", self.music_bounds(), true);
+        self.music = self.build_popup(target, MUSIC_HTML, "Meridian music", self.music_bounds(), true);
     }
 
     fn suggest_bounds(&self) -> Rect {
@@ -1096,7 +1209,7 @@ impl Browser {
         if self.suggest_items.is_empty() {
             self.suggest = None;
         } else if self.suggest.is_none() {
-            self.suggest = self.build_popup(target, SUGGEST_HTML, "Riffle suggestions", self.suggest_bounds(), false);
+            self.suggest = self.build_popup(target, SUGGEST_HTML, "Meridian suggestions", self.suggest_bounds(), false);
         } else {
             self.render_suggestions();
         }
@@ -1129,7 +1242,7 @@ impl Browser {
             return;
         }
         self.menu_developer = false;
-        self.menu = self.build_popup(target, MENU_HTML, "Riffle menu", self.menu_bounds(), true);
+        self.menu = self.build_popup(target, MENU_HTML, "Meridian menu", self.menu_bounds(), true);
     }
 
     fn render_menu(&self) {
@@ -1211,10 +1324,11 @@ impl Browser {
         }
         let proxy = self.proxy.clone();
         let bounds = self.bounds(false);
+        let head = self.page_head();
         let built = ui_view_builder(&mut self.ui_context, &mut self.context, &self.args)
             .with_browser_extensions_enabled(true)
             .with_bounds(bounds)
-            .with_html(PANEL_HTML.replace("<!--ICONS-->", ICONS_HTML))
+            .with_html(PANEL_HTML.replace("<!--ICONS-->", &head))
             .with_initialization_script(KEY_SCRIPT)
             .with_drag_drop_handler(|_| true)
             .with_navigation_handler(is_built_in_page)
@@ -1241,7 +1355,7 @@ impl Browser {
         }
     }
 
-    // Riffle's own list, because the engine's task manager window names itself after WebView2 and cannot be rebranded.
+    // Meridian's own list, because the engine's task manager window names itself after WebView2 and cannot be rebranded.
     fn request_processes(&self) {
         let Some(toolbar) = &self.toolbar else { return };
         let proxy = self.proxy.clone();
@@ -1281,7 +1395,7 @@ impl Browser {
 
     fn render_processes(&self, list: Vec<(u32, COREWEBVIEW2_PROCESS_KIND, Vec<String>)>) {
         let Some(panel) = self.panel.as_ref().filter(|_| self.panel_page == "tasks") else { return };
-        let mut rows = vec![json!({"name": "Riffle", "kind": "App", "bytes": process_memory(std::process::id())})];
+        let mut rows = vec![json!({"name": "Meridian", "kind": "App", "bytes": process_memory(std::process::id())})];
         for (pid, kind, sources) in list {
             let (name, kind) = match kind {
                 COREWEBVIEW2_PROCESS_KIND_BROWSER => ("Browser engine".to_string(), "Engine"),
@@ -1292,7 +1406,7 @@ impl Browser {
                     match (titles.is_empty(), web) {
                         (false, _) => (titles.join(", "), "Tab"),
                         (true, Some(site)) => (site, "Tab"),
-                        (true, None) => ("Riffle interface".to_string(), "App"),
+                        (true, None) => ("Meridian interface".to_string(), "App"),
                     }
                 }
                 _ => ("Background service".to_string(), "Engine"),
@@ -1399,7 +1513,8 @@ impl Browser {
         let Some(panel) = &self.panel else { return };
         let mut history = parse_history(&read_lossy(&self.history_path()).unwrap_or_default());
         history.reverse();
-        let state = json!({"page": self.panel_page, "bookmarks": self.bookmarks, "history": history, "settings": self.settings, "downloads": self.downloads.iter().rev().collect::<Vec<_>>(), "installed": is_installed(), "version": env!("CARGO_PKG_VERSION"), "update_ready": self.update_ready, "update_status": self.update_status, "import_status": self.import_status, "engine_version": wry::webview_version().ok(), "default_browser": self.panel_page == "settings" && is_default_browser()});
+        let saved_groups = if self.private_window { Value::Null } else { json!(load_saved_groups(&self.data_dir)) };
+        let state = json!({"page": self.panel_page, "bookmarks": self.bookmarks, "saved_groups": saved_groups, "history": history, "settings": self.settings, "downloads": self.downloads.iter().chain(&self.private_downloads).rev().collect::<Vec<_>>(), "download_progress": self.download_progress, "installed": is_installed(), "version": env!("CARGO_PKG_VERSION"), "update_ready": self.update_ready, "update_status": self.update_status, "import_status": self.import_status, "engine_version": wry::webview_version().ok(), "default_browser": self.panel_page == "settings" && is_default_browser()});
         let _ = panel.evaluate_script(&format!("render({state})"));
     }
 
@@ -1430,7 +1545,7 @@ impl Browser {
             if !restore && !pinned {
                 continue; // pinned tabs always come back
             }
-            let Some(url) = entry["url"].as_str().filter(|u| is_web(u)) else { continue };
+            let Some(url) = entry["url"].as_str().and_then(restored_url) else { continue };
             let title = entry["title"].as_str().unwrap_or(url).to_string();
             let id = self.next_id;
             self.next_id += 1;
@@ -1439,7 +1554,9 @@ impl Browser {
                 *restored_groups.entry(old).or_insert_with(|| {
                     let new = self.next_id;
                     self.next_id += 1;
-                    let color = entry["group"]["color"].as_str().filter(|c| GROUP_COLORS.iter().any(|(v, _)| v == c)).unwrap_or(GROUP_COLORS[0].0);
+                    let saved = entry["group"]["color"].as_str().unwrap_or("");
+                    let saved = OLD_GROUP_COLORS.iter().find(|(old, _)| *old == saved).map_or(saved, |(_, new)| *new);
+                    let color = GROUP_COLORS.iter().find(|(v, _)| *v == saved).map_or(GROUP_COLORS[0].0, |(v, _)| *v);
                     self.groups.push(TabGroup { id: new, name: entry["group"]["name"].as_str().unwrap_or("").to_string(), color: color.to_string(), collapsed: entry["group"]["collapsed"] == true });
                     new
                 })
@@ -1467,10 +1584,39 @@ impl Browser {
         }
     }
 
+    // Saves a group's name, colour and tabs, newest first, for the Bookmarks page to reopen.
+    fn stash_group(&self, id: u64) {
+        let Some(g) = self.groups.iter().find(|g| g.id == id) else { return };
+        let tabs: Vec<Value> = self.tabs.iter().filter(|t| t.group == Some(id) && !t.private).map(|t| json!({"url": t.url, "title": t.title})).collect();
+        let stamp = std::time::SystemTime::now().duration_since(std::time::UNIX_EPOCH).map_or(0, |d| d.as_millis() as u64);
+        let mut saved = load_saved_groups(&self.data_dir);
+        saved.insert(0, json!({"id": stamp, "name": g.name, "color": g.color, "tabs": tabs}));
+        save_saved_groups(&self.data_dir, &sanitize_saved_groups(&json!(saved)));
+    }
+
     fn vouch_active(&self) {
         if let Some(tab) = self.tabs.iter().find(|t| t.id == self.active) {
             tab.guard.borrow_mut().vouch();
         }
+    }
+
+    fn active_host(&self) -> Option<String> {
+        self.tabs.iter().find(|t| t.id == self.active).and_then(|t| Url::parse(&t.url).ok()).and_then(|u| u.host_str().map(str::to_string))
+    }
+
+    /// Adds a site to, or removes it from, one of the site exception lists in settings, and saves that.
+    fn set_site_listed(&mut self, key: &str, host: &str, listed: bool) {
+        self.reload_settings();
+        let mut sites: Vec<Value> = self.settings[key].as_array().cloned().unwrap_or_default();
+        sites.retain(|s| s != host);
+        if listed {
+            sites.push(json!(host));
+        }
+        self.settings[key] = json!(sites);
+        self.settings = sanitize_settings(&self.settings);
+        set_allowed_sites(&self.settings);
+        self.save_settings();
+        self.render_panel();
     }
 
     // The other window may have changed these. A private window keeps its own, which include exceptions never saved.
@@ -1488,6 +1634,7 @@ impl Browser {
             let disk = sanitize_settings(&load_json(&self.data_dir.join("settings.json")));
             saved["allow_sites"] = disk["allow_sites"].clone();
             saved["allow_popups"] = disk["allow_popups"].clone();
+            saved["http_sites"] = disk["http_sites"].clone();
         }
         save_json(&self.data_dir.join("settings.json"), &saved);
     }
@@ -1677,7 +1824,7 @@ impl Browser {
     fn zoom_by_key(&mut self, how: &str, target: &EventLoopWindowTarget<Msg>) {
         self.change_zoom(how);
         if self.zoom_popup.is_none() && !self.fullscreen {
-            self.zoom_popup = self.build_popup(target, ZOOM_HTML, "Riffle zoom", self.zoom_bounds(), false);
+            self.zoom_popup = self.build_popup(target, ZOOM_HTML, "Meridian zoom", self.zoom_bounds(), false);
         }
     }
 
@@ -1837,10 +1984,12 @@ impl Browser {
             "tab_search" => drop(self.proxy.send_event(Msg::Toolbar(json!({"cmd": "tab_search"}).to_string()))),
             "reader" => {
                 if let Some(view) = self.active_view() {
-                    let _ = view.evaluate_script(READER_JS);
+                    // The accent is a sanitized #rrggbb setting, so it is safe inside the script's style text.
+                    let _ = view.evaluate_script(&READER_JS.replace("__ACCENT__", self.settings["accent"].as_str().unwrap_or(DEFAULT_ACCENT)));
                 }
             }
             "bookmarks" | "history" | "downloads" | "settings" => self.open_panel(name),
+            "saved_groups" => self.open_panel("groups"), // the Bookmarks page, scrolled to its saved groups
             _ => {}
         }
         false
@@ -1868,33 +2017,29 @@ impl Browser {
         let (nav_guard, click_guard, popup_guard, request_guard) = (guard.clone(), guard.clone(), guard.clone(), guard);
         let (nav_refresh, popup_refresh) = (self.proxy.clone(), self.proxy.clone());
         let filtering = self.adblock;
-        let (started, finished) = (self.proxy.clone(), self.proxy.clone());
-        let owner = self.window.hwnd() as isize;
+        let (downloads, owner) = (self.proxy.clone(), self.window.hwnd() as isize);
         let nav_started = self.proxy.clone();
+        let nav_upgrade = self.proxy.clone();
+        let head = self.page_head();
         let mut builder = WebViewBuilder::new_with_web_context(&mut self.context)
             .with_additional_browser_args(self.args.clone())
             .with_browser_extensions_enabled(true)
             .with_bounds(bounds)
             .with_incognito(private)
             .with_devtools(true)
-            // Private downloads still save the file, but stay off the list.
-            .with_download_started_handler(move |url, path| {
-                if !choose_download_path(owner, path) {
-                    return false;
-                }
-                if !private {
-                    drop(started.send_event(Msg::DownloadStarted(id, url, path.display().to_string())));
-                }
-                true
-            })
-            .with_download_completed_handler(move |url, path, ok| {
-                if !private {
-                    drop(finished.send_event(Msg::DownloadDone(id, url, path.map(|p| p.display().to_string()), ok)));
-                }
-            })
             .with_navigation_handler(move |url| {
                 let mut guard = nav_guard.borrow_mut();
                 if !filtering || !is_web(&url) || navigation_allowed(&guard, &url) {
+                    // HTTPS-only mode: this handler sees only the tab's own page loads and their redirects, never what a page loads inside it.
+                    if let Some(secure) = secure_address(&url) {
+                        let host = Url::parse(&url).ok().and_then(|u| u.host_str().map(str::to_string));
+                        // Sent back to http by the host just moved to https: it won't serve this page securely, and upgrading again would loop.
+                        let looped = guard.upgraded.is_some() && guard.upgraded == host;
+                        guard.upgraded = if looped { None } else { host };
+                        guard.vouch(); // the secure address stands in for one already allowed
+                        drop(nav_upgrade.send_event(if looped { Msg::Insecure(id, url) } else { Msg::Upgrade(id, secure) }));
+                        return false;
+                    }
                     if guard.stopped.as_deref() == Some(url.as_str()) {
                         guard.stopped = None;
                     }
@@ -1914,6 +2059,7 @@ impl Browser {
         builder = if url == WELCOME_URL {
             builder.with_html(
                 WELCOME_HTML
+                    .replace("<!--ICONS-->", &head)
                     .replace("__THEME__", self.settings["theme"].as_str().unwrap_or("system"))
                     .replace("__ACCENT__", self.settings["accent"].as_str().unwrap_or(DEFAULT_ACCENT))
                     .replace("__VERSION__", env!("CARGO_PKG_VERSION")),
@@ -1922,12 +2068,20 @@ impl Browser {
             // Theme and accent are sanitized settings, so they are safe to place in the page.
             builder.with_html(
                 NEW_TAB_HTML
+                    .replace("<!--ICONS-->", &head)
                     .replace("__THEME__", self.settings["theme"].as_str().unwrap_or("system"))
                     .replace("__ACCENT__", self.settings["accent"].as_str().unwrap_or(DEFAULT_ACCENT))
                     .replace("__PRIVATE__", if private { "true" } else { "false" })
+                    .replace("__BACKGROUND__", if self.settings["newtab_background"] == true { "true" } else { "false" })
+                    // Escaped like __MARKS__, and before it with '_' escaped too, so a title can't hold a placeholder.
+                    .replace("__SITES__", &if private || self.settings["newtab_sites"] == false { "[]".to_string() } else {
+                        let history = parse_history(&read_lossy(&self.data_dir.join("history.jsonl")).unwrap_or_default());
+                        let hidden = self.settings["hidden_sites"].as_array().cloned().unwrap_or_default();
+                        json!(frequent_sites(&history, &hidden, now_secs().saturating_sub(90 * 86400), 8)).to_string().replace('<', "\\u003c").replace('_', "\\u005f")
+                    })
                     // Escaped, because titles come from web pages and this lands inside a script block.
-                    .replace("__MARKS__", &if private { "[]".to_string() } else { json!(self.bookmarks.iter().take(8).map(|b| json!({"title": b["title"], "url": b["url"]})).collect::<Vec<_>>()).to_string().replace('<', "\\u003c") })
-                    .replace("__BLOCKED__", &if private { 0 } else { blocked_this_month(&self.data_dir) }.to_string()),
+                    .replace("__MARKS__", &if private || self.settings["newtab_marks"] == false { "[]".to_string() } else { json!(self.bookmarks.iter().take(8).map(|b| json!({"title": b["title"], "url": b["url"]})).collect::<Vec<_>>()).to_string().replace('<', "\\u003c") })
+                    .replace("__BLOCKED__", &if private || self.settings["newtab_blocked"] == false { 0 } else { blocked_this_month(&self.data_dir) }.to_string()),
             )
         } else {
             builder.with_url(url)
@@ -1936,7 +2090,7 @@ impl Browser {
             builder = builder.with_initialization_script(AD_SCRIPT);
         }
         if self.settings["theme"] == "dark" {
-            builder = builder.with_background_color((0x2d, 0x2d, 0x2d, 0xff)); // no white flash before a page paints
+            builder = builder.with_background_color((0x1f, 0x1f, 0x21, 0xff)); // elevation.surface (dark), so there is no white flash before a page paints
         }
         let adblock = self.adblock;
         let keys = self.proxy.clone();
@@ -1988,6 +2142,7 @@ impl Browser {
             .inspect(|view| {
                 native_keys(view, id, keys);
                 report_crashes(view, id, crashes);
+                watch_downloads(view, id, private, owner, downloads);
                 report_navigation_results(view, id, nav_finished);
                 watch_devtools_windows(view, watch);
                 report_fullscreen(view, id, fullscreen);
@@ -1999,12 +2154,13 @@ impl Browser {
     }
 
     fn open_tab(&mut self, url: &str, private: bool) {
+        let url = if url == OLD_WELCOME_URL { WELCOME_URL } else { url };
         let private = private || self.private_window;
         let id = self.next_id;
         self.next_id += 1;
         self.tabs.push(Tab {
             id,
-            title: if url == WELCOME_URL { "Welcome to Riffle".to_string() } else { "New tab".to_string() },
+            title: if url == WELCOME_URL { "Welcome to Meridian".to_string() } else { "New tab".to_string() },
             url: url.to_string(),
             loading: false,
             last_used: 0,
@@ -2214,14 +2370,14 @@ impl Browser {
         if self.download_bubble.is_some() {
             self.render_download_bubble();
         } else {
-            self.download_bubble = self.build_popup(target, DOWNLOAD_HTML, "Riffle download", area, false);
+            self.download_bubble = self.build_popup(target, DOWNLOAD_HTML, "Meridian download", area, false);
         }
     }
 
     fn render_download_bubble(&self) {
         let Some(bubble) = &self.download_bubble else { return };
         let private = self.tabs.iter().any(|t| t.id == self.active && t.private);
-        let _ = bubble.evaluate_script(&format!("render({})", json!({"file": self.download_shown["file"], "path": self.download_shown["path"], "state": self.download_shown["state"], "theme": self.settings["theme"], "accent": self.settings["accent"], "private": private})));
+        let _ = bubble.evaluate_script(&format!("render({})", json!({"file": self.download_shown["file"], "path": self.download_shown["path"], "state": self.download_shown["state"], "progress": self.download_shown["path"].as_str().and_then(|p| self.download_progress.get(p)), "theme": self.settings["theme"], "accent": self.settings["accent"], "private": private})));
     }
 
     // WebView2 can only open DevTools as its own window, so that window is moved inside this one as soon as it appears.
@@ -2324,7 +2480,7 @@ impl Browser {
         } else if self.devtools_header.is_none() {
             let proxy = self.proxy.clone();
             let dark = self.settings["theme"] == "dark" || self.private_window;
-            let html = DEVTOOLS_HTML.replace("<!--ICONS-->", ICONS_HTML).replace("__CLASS__", if dark { "dark" } else if self.settings["theme"] == "light" { "light" } else { "" });
+            let html = DEVTOOLS_HTML.replace("<!--ICONS-->", &self.page_head()).replace("__CLASS__", if dark { "dark" } else if self.settings["theme"] == "light" { "light" } else { "" });
             self.devtools_header = ui_view_builder(&mut self.ui_context, &mut self.context, &self.args)
             .with_browser_extensions_enabled(true)
                 .with_focused(false)
@@ -2383,12 +2539,13 @@ impl Browser {
             "canForward": history_state.1,
             "theme": self.settings["theme"],
             "accent": self.settings["accent"],
+            "calm": self.settings["reduce_motion"],
         });
         let _ = toolbar.evaluate_script(&format!("render({state})"));
         if let Some(sidebar) = &self.sidebar {
             let _ = sidebar.evaluate_script(&format!("render({state})"));
         }
-        let name = if self.private_window { "Riffle Private" } else { "Riffle" };
+        let name = if self.private_window { "Meridian Private" } else { "Meridian" };
         let title = active.map_or(name.to_string(), |t| format!("{} - {name}", t.title));
         self.window.set_title(&title);
     }
@@ -2397,37 +2554,63 @@ impl Browser {
     fn handle(&mut self, msg: Msg, target: &EventLoopWindowTarget<Msg>) -> bool {
         match msg {
             Msg::Toolbar(raw) => return self.toolbar_command(&raw, target),
-            Msg::DownloadStarted(id, url, path) => {
+            Msg::DownloadStarted(id, url, path, private) => {
                 if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == id) {
                     tab.downloads += 1;
                 }
-                self.reload_downloads();
                 let file = Path::new(&path).file_name().map_or(url.clone(), |f| f.to_string_lossy().to_string());
-                self.downloads.push(json!({"url": url, "path": path, "file": file, "state": "downloading", "time": now_secs()}));
-                let excess = self.downloads.len().saturating_sub(DOWNLOADS_KEPT);
-                self.downloads.drain(..excess);
-                self.save_downloads();
+                let entry = json!({"url": url, "path": path, "file": file, "state": "downloading", "time": now_secs()});
+                self.download_progress.insert(path, download_progress(0, 0, 0.0, false));
+                if private {
+                    self.private_downloads.push(entry.clone());
+                } else {
+                    self.reload_downloads();
+                    self.downloads.push(entry.clone());
+                    let excess = self.downloads.len().saturating_sub(DOWNLOADS_KEPT);
+                    self.downloads.drain(..excess);
+                    self.save_downloads();
+                }
                 self.sync_toolbar();
-                if let (true, true, Some(entry)) = (self.settings["download_show"] == true, self.panel.is_none() && !self.fullscreen, self.downloads.last().cloned()) {
+                if self.panel_page == "downloads" {
+                    self.render_panel();
+                }
+                if self.settings["download_show"] == true && self.panel.is_none() && !self.fullscreen {
                     self.show_download_bubble(target, entry);
                 }
             }
-            Msg::DownloadDone(id, url, path, ok) => {
+            Msg::DownloadProgress(path, received, total, speed, paused) => {
+                let progress = download_progress(received, total, speed, paused);
+                if let (Some(panel), true) = (&self.panel, self.panel_page == "downloads") {
+                    let _ = panel.evaluate_script(&format!("downloadProgress({},{progress})", json!(path)));
+                }
+                self.download_progress.insert(path.clone(), progress);
+                if self.download_shown["path"] == path.as_str() {
+                    self.render_download_bubble();
+                }
+            }
+            Msg::DownloadDone(id, path, end) => {
                 if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == id) {
                     tab.downloads = tab.downloads.saturating_sub(1);
                 }
                 self.last_download = Some(Instant::now());
-                self.reload_downloads();
-                if let Some(entry) = self.downloads.iter_mut().rev().find(|d| d["url"] == url.as_str() && d["state"] == "downloading") {
-                    entry["state"] = json!(if ok { "done" } else { "failed" });
-                    if let Some(path) = path {
-                        entry["file"] = json!(Path::new(&path).file_name().map(|f| f.to_string_lossy()));
-                        entry["path"] = json!(path);
-                    }
-                }
-                self.save_downloads();
+                self.download_progress.remove(&path);
+                let running = |d: &&mut Value| d["path"] == path.as_str() && d["state"] == "downloading";
+                let finished = if let Some(entry) = self.private_downloads.iter_mut().rev().find(running) {
+                    entry["state"] = json!(end);
+                    Some(entry.clone())
+                } else {
+                    self.reload_downloads();
+                    let entry = self.downloads.iter_mut().rev().find(running).map(|entry| {
+                        entry["state"] = json!(end);
+                        entry.clone()
+                    });
+                    self.save_downloads();
+                    entry
+                };
                 self.sync_toolbar();
-                let finished = self.downloads.iter().rev().find(|d| d["url"] == url.as_str()).cloned();
+                if self.panel_page == "downloads" {
+                    self.render_panel();
+                }
                 if let (true, true, Some(entry)) = (self.settings["download_show"] == true, self.panel.is_none() && !self.fullscreen, finished) {
                     self.show_download_bubble(target, entry);
                 }
@@ -2474,7 +2657,7 @@ impl Browser {
                     let width = SLOW_NOTE.0.min(size.width);
                     let top = TOOLBAR_HEIGHT + if self.show_bookmarks_bar() { BOOKMARKS_BAR_HEIGHT } else { 0.0 } + 8.0; // clear of the bars, over the page
                     let area = Rect { position: LogicalPosition::new((size.width - width) / 2.0, top).into(), size: ViewSize::new(width, SLOW_NOTE.1).into() };
-                    self.slow_note = self.build_popup(target, SLOW_HTML, "Riffle slow page", area, false);
+                    self.slow_note = self.build_popup(target, SLOW_HTML, "Meridian slow page", area, false);
                 }
             }
             Msg::NavFinished(id, status, ok) => {
@@ -2483,6 +2666,19 @@ impl Browser {
                 }
                 if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == id) {
                     tab.nav_seq = None;
+                    // A cancelled load is only the http address HTTPS-only mode replaced, or a redirect it stopped.
+                    if status != COREWEBVIEW2_WEB_ERROR_STATUS_OPERATION_CANCELED {
+                        let mut guard = tab.guard.borrow_mut();
+                        let upgraded = guard.upgraded.take();
+                        // The https version failed by itself, rather than the network being down or the name not existing.
+                        let own_failure = !ok && error_page_text(status).is_some() && status != COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED && status != COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED;
+                        let failed = Url::parse(&guard.nav_url).ok().filter(|u| own_failure && upgraded.is_some() && u.scheme() == "https" && u.host_str() == upgraded.as_deref());
+                        if let Some(mut http) = failed {
+                            let _ = http.set_scheme("http");
+                            drop(self.proxy.send_event(Msg::Insecure(id, http.to_string())));
+                            return false;
+                        }
+                    }
                     if let Some((title, detail, tips)) = error_page_text(status).filter(|_| !ok && tab.crashed_url.is_none()) {
                         let wanted = tab.guard.borrow().nav_url.clone();
                         let url = if is_web(&wanted) { wanted } else { tab.url.clone() };
@@ -2495,6 +2691,27 @@ impl Browser {
                         if let Some(view) = &tab.view {
                             let _ = view.load_html(&error_page(error_page_look(status), title, detail, tips, &site, "Try again", retry_online));
                         }
+                    }
+                }
+                self.sync_toolbar();
+            }
+            Msg::Upgrade(id, url) => {
+                if let Some(view) = self.tabs.iter().find(|t| t.id == id).and_then(|t| t.view.as_ref()) {
+                    let _ = view.load_url(&url);
+                }
+            }
+            Msg::Insecure(id, url) => {
+                if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == id) {
+                    let title = "This site doesn't support a secure connection";
+                    tab.url = url.clone();
+                    tab.title = title.to_string();
+                    tab.crashed_url = Some(url.clone());
+                    tab.loading = false;
+                    tab.guard.borrow_mut().insecure = true;
+                    let site = Url::parse(&url).ok().and_then(|u| u.host_str().map(str::to_string)).unwrap_or(url);
+                    let detail = "HTTPS-only mode is on, and this site can't be reached over https. On the insecure version, others on your network could see or change the page and anything you send.";
+                    if let Some(view) = &tab.view {
+                        let _ = view.load_html(&error_page(("shield-alert", "warning"), title, detail, &["Don't enter passwords or card details if you continue", "Go back if you didn't expect this site"], &site, "Continue to the insecure site", false));
                     }
                 }
                 self.sync_toolbar();
@@ -2602,9 +2819,23 @@ impl Browser {
                     return false;
                 }
                 if name == "open_settings" {
-                    // Only Riffle's own new tab page has this button.
+                    // Only Meridian's own new tab page has this button.
                     if self.tabs.iter().any(|t| t.id == id && !is_web(&t.url)) {
                         drop(self.proxy.send_event(Msg::Toolbar(json!({"cmd": "panel", "value": "settings"}).to_string())));
+                    }
+                    return false;
+                }
+                // The new tab page's "Remove" on a frequent site. sanitize_settings drops anything that is not a host.
+                if let Some(host) = name.strip_prefix("hide_site:") {
+                    if self.tabs.iter().any(|t| t.id == id && !is_web(&t.url)) {
+                        self.reload_settings();
+                        let mut hidden = self.settings["hidden_sites"].as_array().cloned().unwrap_or_default();
+                        if !hidden.iter().any(|h| h == host) {
+                            hidden.push(json!(host));
+                        }
+                        self.settings["hidden_sites"] = json!(hidden);
+                        self.settings = sanitize_settings(&self.settings);
+                        self.save_settings();
                     }
                     return false;
                 }
@@ -2616,9 +2847,17 @@ impl Browser {
                     return false;
                 }
                 if name == "crash_reload" {
+                    // On HTTPS-only mode's error page the button means "load this site over http from now on".
+                    let insecure = self.tabs.iter().find(|t| t.id == id && t.guard.borrow().insecure).and_then(|t| Url::parse(t.crashed_url.as_deref()?).ok()?.host_str().map(str::to_string));
+                    if let Some(host) = insecure {
+                        self.set_site_listed("http_sites", &host, true);
+                    }
                     if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == id) {
                         if let Some(url) = tab.crashed_url.take() {
-                            tab.guard.borrow_mut().vouch();
+                            let mut guard = tab.guard.borrow_mut();
+                            guard.vouch();
+                            guard.insecure = false;
+                            drop(guard);
                             if let Some(view) = &tab.view {
                                 let _ = view.load_url(&url);
                             }
@@ -2681,6 +2920,7 @@ impl Browser {
                     }
                     if is_web(&url) {
                         tab.crashed_url = None; // the user moved on from an error page
+                        tab.guard.borrow_mut().insecure = false;
                     }
                     if tab.url != url {
                         tab.title = url.clone(); // until the new page reports its title
@@ -2757,8 +2997,29 @@ impl Browser {
                 self.render_shield();
                 return false;
             }
+            "hovercard" => {
+                self.show_hover_card(target, &command);
+                return false;
+            }
+            "hovercard_ready" => {
+                self.render_hover_card(true);
+                return false;
+            }
+            "hovercard_size" => {
+                self.hover_height = command["value"].as_f64().filter(|v| v.is_finite()).unwrap_or(80.0).clamp(40.0, 240.0);
+                if let (Some(card), Some(area)) = (&self.hover_card, self.hover_card_bounds()) {
+                    card.place(&self.window, area);
+                    // SAFETY: a window this thread made, shown without taking the focus from the address bar or page.
+                    unsafe { let _ = ShowWindow(HWND(card.window.hwnd() as _), SW_SHOWNOACTIVATE); }
+                }
+                return false;
+            }
+            "hovercard_hide" => {
+                self.hide_hover_card();
+                return false;
+            }
             "shield_size" => {
-                self.shield_height = command["value"].as_f64().unwrap_or(200.0).clamp(60.0, 480.0);
+                self.shield_height = command["value"].as_f64().unwrap_or(200.0).clamp(60.0, 720.0);
                 if let Some(shield) = &self.shield {
                     shield.place(&self.window, self.shield_bounds());
                 }
@@ -2781,22 +3042,10 @@ impl Browser {
             }
             "shield_site" | "shield_popups" => {
                 let site_toggle = command["cmd"] == "shield_site";
-                self.reload_settings();
-                let host = self.tabs.iter().find(|t| t.id == self.active).and_then(|t| Url::parse(&t.url).ok()).and_then(|u| u.host_str().map(str::to_string));
-                if let Some(host) = host {
+                if let Some(host) = self.active_host() {
                     let key = if site_toggle { "allow_sites" } else { "allow_popups" };
                     // The site switch reads "block here", the pop-up switch "allow here", so their lists run opposite ways.
-                    let listed = (command["value"] == true) != site_toggle;
-                    let mut sites: Vec<Value> = self.settings[key].as_array().cloned().unwrap_or_default();
-                    sites.retain(|s| s != host.as_str());
-                    if listed {
-                        sites.push(json!(host));
-                    }
-                    self.settings[key] = json!(sites);
-                    self.settings = sanitize_settings(&self.settings);
-                    set_allowed_sites(&self.settings);
-                    self.save_settings();
-                    self.render_panel();
+                    self.set_site_listed(key, &host, (command["value"] == true) != site_toggle);
                     if site_toggle {
                         self.shield = None;
                         if let Some(view) = self.active_view() {
@@ -2804,6 +3053,25 @@ impl Browser {
                         }
                     }
                 }
+                return false;
+            }
+            "shield_secure" => {
+                if let Some(host) = self.active_host() {
+                    let secure = command["value"] == true;
+                    self.set_site_listed("http_sites", &host, !secure);
+                    // An http page showing now moves to https; an https one has nothing to change.
+                    if secure && self.tabs.iter().any(|t| t.id == self.active && t.url.starts_with("http:")) {
+                        if let Some(view) = self.active_view() {
+                            let _ = view.reload();
+                        }
+                    }
+                    self.render_shield();
+                }
+                return false;
+            }
+            "shield_zoom" => {
+                self.change_zoom("reset");
+                self.render_shield();
                 return false;
             }
             "menu" => {
@@ -2868,7 +3136,7 @@ impl Browser {
                 if self.fullscreen && self.fullscreen_exit.is_none() {
                     let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
                     let area = Rect { position: LogicalPosition::new((size.width - FULLSCREEN_EXIT_SIZE) / 2.0, 16.0).into(), size: ViewSize::new(FULLSCREEN_EXIT_SIZE, FULLSCREEN_EXIT_SIZE).into() };
-                    self.fullscreen_exit = self.build_popup(target, FULLSCREEN_EXIT_HTML, "Riffle exit fullscreen", area, false);
+                    self.fullscreen_exit = self.build_popup(target, FULLSCREEN_EXIT_HTML, "Meridian exit fullscreen", area, false);
                 }
                 return false;
             }
@@ -2893,8 +3161,9 @@ impl Browser {
                     let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
                     let x = command["x"].as_f64().unwrap_or(self.menu_at.0).clamp(0.0, (size.width - GROUP_DIALOG.0).max(0.0));
                     let y = command["y"].as_f64().map_or(self.menu_at.1, |y| y + self.bounds(true).size.to_logical::<f64>(self.window.scale_factor()).height);
-                    let area = Rect { position: LogicalPosition::new(x, y).into(), size: ViewSize::new(GROUP_DIALOG.0, GROUP_DIALOG.1).into() };
-                    if let Some(popup) = self.build_popup(target, GROUP_HTML, "Riffle tab group", area, true) {
+                    let height = GROUP_DIALOG.1 - if self.private_window { 40.0 } else { 0.0 }; // no save button there: a private window keeps nothing
+                    let area = Rect { position: LogicalPosition::new(x, y).into(), size: ViewSize::new(GROUP_DIALOG.0, height).into() };
+                    if let Some(popup) = self.build_popup(target, GROUP_HTML, "Meridian tab group", area, true) {
                         self.group_dialog = Some((popup, group));
                     }
                 }
@@ -2933,9 +3202,18 @@ impl Browser {
                 }
                 return false;
             }
-            "group_close" => {
+            "group_close" | "group_stash" => {
                 if let Some((_, id)) = self.group_dialog.take() {
-                    let closing: Vec<u64> = self.tabs.iter().filter(|t| t.group == Some(id)).map(|t| t.id).collect();
+                    if command["cmd"] == "group_stash" && !self.private_window {
+                        self.stash_group(id);
+                    }
+                    let stashing = command["cmd"] == "group_stash" && !self.private_window;
+                    let grouped = self.tabs.iter().filter(|t| t.group == Some(id));
+                    // Saving keeps only the first SAVED_GROUP_TABS web tabs, so only those close; the rest stay open, ungrouped.
+                    let closing: Vec<u64> = if stashing { grouped.filter(|t| is_web(&t.url) && !t.private).take(SAVED_GROUP_TABS).map(|t| t.id).collect() } else { grouped.map(|t| t.id).collect() };
+                    for tab in self.tabs.iter_mut().filter(|t| t.group == Some(id) && !closing.contains(&t.id)) {
+                        tab.group = None;
+                    }
                     if closing.len() == self.tabs.len() {
                         self.open_tab(&self.new_tab_url(), false); // the window stays open
                     }
@@ -2955,7 +3233,7 @@ impl Browser {
                     let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
                     let x = command["x"].as_f64().unwrap_or(0.0).clamp(0.0, (size.width - MARK_MENU.0).max(0.0));
                     let area = Rect { position: LogicalPosition::new(x, TOOLBAR_HEIGHT + BOOKMARKS_BAR_HEIGHT).into(), size: ViewSize::new(MARK_MENU.0, MARK_MENU.1).into() };
-                    if let Some(popup) = self.build_popup(target, MARKS_HTML, "Riffle bookmark menu", area, true) {
+                    if let Some(popup) = self.build_popup(target, MARKS_HTML, "Meridian bookmark menu", area, true) {
                         self.marks_menu = Some((popup, 0));
                     }
                 }
@@ -2996,7 +3274,7 @@ impl Browser {
                     let height = (count as f64 * 32.0 + 16.0).min(416.0);
                     let x = (command["x"].as_f64().unwrap_or(0.0) - MARKS_WIDTH).clamp(0.0, (size.width - MARKS_WIDTH).max(0.0));
                     let area = Rect { position: LogicalPosition::new(x, TOOLBAR_HEIGHT + BOOKMARKS_BAR_HEIGHT).into(), size: ViewSize::new(MARKS_WIDTH, height).into() };
-                    if let Some(popup) = self.build_popup(target, MARKS_HTML, "Riffle more bookmarks", area, true) {
+                    if let Some(popup) = self.build_popup(target, MARKS_HTML, "Meridian more bookmarks", area, true) {
                         self.marks_menu = Some((popup, from));
                     }
                 }
@@ -3040,7 +3318,7 @@ impl Browser {
                     let y = command["y"].as_f64().map_or(36.0, |y| (y + bar).min((size.height - height).max(0.0)));
                     self.menu_at = (x, y);
                     let area = Rect { position: LogicalPosition::new(x, y).into(), size: ViewSize::new(TAB_MENU_SIZE.0, height).into() };
-                    if let Some(popup) = self.build_popup(target, TAB_MENU_HTML, "Riffle tab menu", area, true) {
+                    if let Some(popup) = self.build_popup(target, TAB_MENU_HTML, "Meridian tab menu", area, true) {
                         self.tab_menu = Some((popup, tab));
                     }
                 }
@@ -3131,14 +3409,43 @@ impl Browser {
                     let size = self.window.inner_size().to_logical::<f64>(self.window.scale_factor());
                     let width = TAB_SEARCH_SIZE.0.min(size.width);
                     let area = Rect { position: LogicalPosition::new(((size.width - width) / 2.0).max(0.0), NAV_ROW_BOTTOM).into(), size: ViewSize::new(width, TAB_SEARCH_SIZE.1.min((size.height - NAV_ROW_BOTTOM).max(120.0))).into() };
-                    self.tab_search = self.build_popup(target, TAB_SEARCH_HTML, "Riffle tab search", area, true);
+                    self.tab_search = self.build_popup(target, TAB_SEARCH_HTML, "Meridian tab search", area, true);
                 }
                 return false;
             }
             "tab_search_ready" => {
-                let tabs: Vec<Value> = self.tabs.iter().map(|t| json!({"id": t.id, "title": t.title, "url": t.url, "asleep": t.view.is_none()})).collect();
+                let tabs: Vec<Value> = self.tabs.iter().map(|t| json!({"id": t.id, "title": t.title, "url": t.url, "icon": t.icon, "asleep": t.view.is_none()})).collect();
+                let marks: Vec<Value> = self.bookmarks.iter().map(|b| json!({"title": b["title"], "url": b["url"], "icon": b["icon"]})).collect();
+                // Newest first, each address once. A private window shows none, like its new tab page.
+                let mut seen = std::collections::HashSet::new();
+                let history: Vec<Value> = if self.private_window { Vec::new() } else {
+                    parse_history(&read_lossy(&self.history_path()).unwrap_or_default()).into_iter().rev().filter(|h| h["url"].as_str().is_some_and(|u| seen.insert(u.to_string()))).take(1000).map(|h| json!({"title": h["title"], "url": h["url"]})).collect()
+                };
+                let actions: Vec<Value> = command_actions().map(|(label, keys, icon, action)| json!({"label": label, "keys": keys, "icon": icon, "action": action})).collect();
                 if let Some(popup) = &self.tab_search {
-                    let _ = popup.evaluate_script(&format!("render({})", json!({"tabs": tabs, "theme": self.settings["theme"], "private": self.private_window})));
+                    let _ = popup.evaluate_script(&format!("render({})", json!({"tabs": tabs, "bookmarks": marks, "history": history, "actions": actions, "theme": self.settings["theme"], "private": self.private_window})));
+                }
+                return false;
+            }
+            // From the command bar. Only a web address the address bar would also open, never javascript: or file:.
+            "command_open" => {
+                self.tab_search = None;
+                if let Some(url) = command["url"].as_str().and_then(web_address) {
+                    if command["new_tab"] == true {
+                        self.open_tab(&url, false);
+                    } else {
+                        drop(self.proxy.send_event(Msg::Toolbar(json!({"cmd": "go", "value": url}).to_string())));
+                    }
+                }
+                return false;
+            }
+            "command_run" => {
+                self.tab_search = None;
+                let action = command["value"].as_str().unwrap_or("");
+                if let Some(how) = action.strip_prefix("zoom_").filter(|_| command_actions().any(|m| m.3 == action)) {
+                    self.zoom_by_key(how, target);
+                } else if command_actions().any(|m| m.3 == action) {
+                    self.pick_menu_item(action);
                 }
                 return false;
             }
@@ -3213,7 +3520,7 @@ impl Browser {
             }
             "zoom_toggle" => {
                 if self.zoom_popup.take().is_none() {
-                    self.zoom_popup = self.build_popup(target, ZOOM_HTML, "Riffle zoom", self.zoom_bounds(), false);
+                    self.zoom_popup = self.build_popup(target, ZOOM_HTML, "Meridian zoom", self.zoom_bounds(), false);
                 }
                 return false;
             }
@@ -3242,7 +3549,7 @@ impl Browser {
             }
             "bookmark_dialog" => {
                 if self.bookmark_dialog.is_none() {
-                    self.bookmark_dialog = self.build_popup(target, BOOKMARK_HTML, "Riffle bookmark", self.bookmark_bounds(), true);
+                    self.bookmark_dialog = self.build_popup(target, BOOKMARK_HTML, "Meridian bookmark", self.bookmark_bounds(), true);
                 }
                 return false;
             }
@@ -3363,32 +3670,39 @@ impl Browser {
             }
             "show_download" => {
                 // Only a path on the list, and only ever shown in its folder, never run.
-                if let Some(path) = command["value"].as_str().filter(|p| self.downloads.iter().any(|d| d["path"] == *p)) {
+                if let Some(path) = command["value"].as_str().filter(|p| self.downloads.iter().chain(&self.private_downloads).any(|d| d["path"] == *p)) {
                     let _ = std::process::Command::new(system32("..\\explorer.exe")).raw_arg(format!("/select,\"{path}\"")).spawn();
                 }
+                return false;
+            }
+            "download_control" => {
+                // The path only looks up a download this window started; the action is matched, never run.
+                control_download(command["value"].as_str().unwrap_or(""), command["action"].as_str().unwrap_or(""));
                 return false;
             }
             "remove_download" => {
                 self.reload_downloads();
                 self.downloads.retain(|d| d["path"] != command["value"]);
+                self.private_downloads.retain(|d| d["path"] != command["value"]);
                 self.save_downloads();
                 return false;
             }
             "clear_downloads" => {
                 self.reload_downloads();
                 self.downloads.retain(|d| d["state"] == "downloading");
+                self.private_downloads.retain(|d| d["state"] == "downloading");
                 self.save_downloads();
                 return false;
             }
             "install_app" => {
                 if let Err(e) = std::env::current_exe().and_then(|exe| std::process::Command::new(exe).arg("--install").spawn()) {
-                    show_error(&format!("Could not start Riffle Setup: {e}"));
+                    show_error(&format!("Could not start Meridian Setup: {e}"));
                 }
                 return false;
             }
             "make_default" => {
                 if is_installed() {
-                    let _ = std::process::Command::new(system32("..\\explorer.exe")).arg("ms-settings:defaultapps?registeredAppUser=Riffle").spawn();
+                    let _ = std::process::Command::new(system32("..\\explorer.exe")).arg("ms-settings:defaultapps?registeredAppUser=Meridian").spawn();
                 }
                 return false;
             }
@@ -3407,6 +3721,36 @@ impl Browser {
                 if let Ok(exe) = std::env::current_exe() {
                     let _ = std::process::Command::new(exe).arg("--uninstall").spawn();
                 }
+                return false;
+            }
+            "saved_group_open" | "saved_group_delete" => {
+                if self.private_window {
+                    return false;
+                }
+                let mut saved = load_saved_groups(&self.data_dir); // fresh, as another window may have changed it
+                let Some(at) = saved.iter().position(|g| g["id"] == command["value"]) else { return false };
+                let group = saved.remove(at);
+                save_saved_groups(&self.data_dir, &saved);
+                if command["cmd"] == "saved_group_delete" {
+                    self.render_panel();
+                    return false;
+                }
+                let gid = self.next_id;
+                self.next_id += 1;
+                self.groups.push(TabGroup { id: gid, name: group["name"].as_str().unwrap_or("").to_string(), color: group["color"].as_str().unwrap_or(GROUP_COLORS[0].0).to_string(), collapsed: false });
+                let mut first = None;
+                for entry in group["tabs"].as_array().into_iter().flatten() {
+                    let (Some(url), Some(title)) = (entry["url"].as_str(), entry["title"].as_str()) else { continue };
+                    let id = self.next_id;
+                    self.next_id += 1;
+                    first.get_or_insert(id);
+                    // Asleep, like restored tabs: only the first one loads.
+                    self.tabs.push(Tab { id, title: title.to_string(), url: url.to_string(), loading: false, last_used: 0, private: false, downloads: 0, icon: None, media: None, last_seen: std::time::Instant::now(), guard: Guard::new(), view: None, devtools: None, zoom: 1.0, pinned: false, group: Some(gid), has_video: false, readable: false, crashed_url: None, nav_seq: None });
+                }
+                if let Some(first) = first {
+                    self.select(first);
+                }
+                self.save_session();
                 return false;
             }
             "remove_bookmark" => {
@@ -3486,10 +3830,10 @@ impl Browser {
             }
             "about_link" => {
                 let url = match command["link"].as_str().unwrap_or("") {
-                    "website" => "https://gagankarthik.github.io/riffle-browser/",
-                    "notes" => "https://github.com/gagankarthik/riffle-browser/releases",
-                    "source" => "https://github.com/gagankarthik/riffle-browser",
-                    "license" => "https://github.com/gagankarthik/riffle-browser/blob/main/LICENSE",
+                    "website" => "https://gagankarthik.github.io/meridian/",
+                    "notes" => "https://github.com/gagankarthik/meridian/releases",
+                    "source" => "https://github.com/gagankarthik/meridian",
+                    "license" => "https://github.com/gagankarthik/meridian/blob/main/LICENSE",
                     _ => return false,
                 };
                 self.close_panel();
@@ -3514,6 +3858,13 @@ impl Browser {
                     if let Some(view) = self.active_view() {
                         let _ = view.load_url(&url);
                         let _ = view.focus();
+                    } else if let Some(tab) = self.tabs.iter_mut().find(|t| t.id == self.active) {
+                        // An asleep tab has no view: wake it straight onto the new address instead of dropping it.
+                        tab.url = url;
+                        self.select(self.active);
+                        if let Some(view) = self.active_view() {
+                            let _ = view.focus();
+                        }
                     }
                 }
                 return false;
@@ -3587,8 +3938,10 @@ fn address_to_url(input: &str, search: &str) -> Option<String> {
 }
 
 /// Runs on its own thread, so startup never waits for a download or for parsing the lists.
-fn load_filters(data_dir: PathBuf, download: bool) {
+fn load_filters(data_dir: PathBuf, download: bool, cookies: bool) {
     std::thread::spawn(move || {
+        let all: Vec<(&str, &str)> = FILTER_LISTS.iter().copied().chain(cookies.then_some(COOKIE_LIST)).collect();
+        let stamp = format!("{}{}", env!("CARGO_PKG_VERSION"), if cookies { "+cookies" } else { "" });
         let refresh = |file: &str, url: &str, valid: fn(&str) -> bool| {
             let path = data_dir.join(file);
             let age = std::fs::metadata(&path).and_then(|m| m.modified()).ok().and_then(|t| t.elapsed().ok());
@@ -3596,22 +3949,22 @@ fn load_filters(data_dir: PathBuf, download: bool) {
                 download_file(url, &path, valid); // on failure the older copy, if any, keeps working
             }
         };
-        for (file, url) in FILTER_LISTS {
+        for (file, url) in &all {
             refresh(file, url, is_filter_list);
         }
         refresh(SCRIPTLETS.0, SCRIPTLETS.1, |t| t.starts_with('['));
-        let newest = FILTER_LISTS.iter().filter_map(|(file, _)| std::fs::metadata(data_dir.join(file)).and_then(|m| m.modified()).ok()).max();
-        let cached = cached_engine(&data_dir, "engine.dat", newest).zip(cached_engine(&data_dir, "popup.dat", newest));
+        let newest = all.iter().filter_map(|(file, _)| std::fs::metadata(data_dir.join(file)).and_then(|m| m.modified()).ok()).max();
+        let cached = cached_engine(&data_dir, "engine.dat", newest, &stamp).zip(cached_engine(&data_dir, "popup.dat", newest, &stamp));
         let (mut engine, popups) = match cached {
             Some(both) => both,
             None => {
-                let lists: Vec<String> = FILTER_LISTS.iter().filter_map(|(file, _)| std::fs::read_to_string(data_dir.join(file)).ok()).collect();
+                let lists: Vec<String> = all.iter().filter_map(|(file, _)| std::fs::read_to_string(data_dir.join(file)).ok()).collect();
                 if lists.is_empty() {
                     return;
                 }
                 let popups = build_engine(vec![popup_rules(&lists)]);
                 let engine = build_engine(lists);
-                save_engine_cache(&data_dir, &engine, &popups);
+                save_engine_cache(&data_dir, &engine, &popups, &stamp);
                 (engine, popups)
             }
         };
@@ -3656,9 +4009,9 @@ fn built_in_resources() -> Vec<adblock::resources::Resource> {
 }
 
 /// The compiled rules from last time, which load far faster than parsing every list, and use less memory doing it.
-/// Only if nothing has changed since: a newer list or a new Riffle version means parsing again.
-fn cached_engine(dir: &Path, file: &str, newest_list: Option<std::time::SystemTime>) -> Option<Engine> {
-    if std::fs::read_to_string(dir.join("engine.version")).ok()? != env!("CARGO_PKG_VERSION") {
+/// Only if nothing has changed since: a newer list, a different set of lists or a new Meridian version (the stamp) means parsing again.
+fn cached_engine(dir: &Path, file: &str, newest_list: Option<std::time::SystemTime>, stamp: &str) -> Option<Engine> {
+    if std::fs::read_to_string(dir.join("engine.version")).ok()? != stamp {
         return None;
     }
     let path = dir.join(file);
@@ -3670,7 +4023,7 @@ fn cached_engine(dir: &Path, file: &str, newest_list: Option<std::time::SystemTi
     Some(engine)
 }
 
-fn save_engine_cache(dir: &Path, engine: &Engine, popups: &Engine) {
+fn save_engine_cache(dir: &Path, engine: &Engine, popups: &Engine, stamp: &str) {
     for (file, data) in [("engine.dat", engine.serialize()), ("popup.dat", popups.serialize())] {
         let temp = dir.join(format!("{file}.{}", std::process::id()));
         if std::fs::write(&temp, data).is_err() || std::fs::rename(&temp, dir.join(file)).is_err() {
@@ -3678,7 +4031,7 @@ fn save_engine_cache(dir: &Path, engine: &Engine, popups: &Engine) {
             return;
         }
     }
-    let _ = std::fs::write(dir.join("engine.version"), env!("CARGO_PKG_VERSION"));
+    let _ = std::fs::write(dir.join("engine.version"), stamp);
 }
 
 /// The $popup rules from every list, with that option removed so the engine accepts them.
@@ -3707,6 +4060,9 @@ fn set_allowed_sites(settings: &Value) {
         *sites = read("allow_sites");
         *popups = read("allow_popups");
     }
+    if let Ok(mut https) = HTTPS_ONLY.lock() {
+        *https = (settings["https_only"] == true).then(|| read("http_sites"));
+    }
     if let Ok(mut prefs) = DOWNLOAD_PREFS.lock() {
         *prefs = (settings["download_dir"].as_str().unwrap_or("").to_string(), settings["download_ask"] == true);
     }
@@ -3715,6 +4071,30 @@ fn set_allowed_sites(settings: &Value) {
 fn host_listed(list: &Mutex<Vec<String>>, url: &str) -> bool {
     let Some(host) = Url::parse(url).ok().and_then(|u| u.host_str().map(str::to_string)) else { return false };
     list.lock().is_ok_and(|sites| sites.iter().any(|s| host == *s || host.ends_with(&format!(".{s}"))))
+}
+
+/// Where HTTPS-only mode sends a top-level http:// navigation instead, or None to load it as it is.
+fn secure_address(url: &str) -> Option<String> {
+    HTTPS_ONLY.lock().ok()?.as_ref().and_then(|sites| https_upgrade(url, sites))
+}
+
+/// The https:// form of an http:// address, or None for addresses to leave alone: local and private-network ones,
+/// which rarely have certificates, other ports, which rarely serve https, and sites the user chose to load insecurely.
+fn https_upgrade(url: &str, exceptions: &[String]) -> Option<String> {
+    let mut parsed = Url::parse(url).ok().filter(|u| u.scheme() == "http" && u.port().is_none())?;
+    let local = match parsed.host()? {
+        Host::Domain(d) => {
+            let d = d.trim_end_matches('.');
+            !d.contains('.') || [".localhost", ".test", ".local", ".internal"].iter().any(|end| d.ends_with(end)) || exceptions.iter().any(|s| s == d)
+        }
+        Host::Ipv4(ip) => ip.is_loopback() || ip.is_private() || ip.is_link_local() || ip.is_unspecified(),
+        Host::Ipv6(ip) => ip.is_loopback() || ip.is_unspecified() || (ip.segments()[0] & 0xfe00) == 0xfc00 || (ip.segments()[0] & 0xffc0) == 0xfe80,
+    };
+    if local {
+        return None;
+    }
+    parsed.set_scheme("https").ok()?;
+    Some(parsed.to_string())
 }
 
 /// Sites where the user switched blocking off, with their subdomains.
@@ -3781,7 +4161,7 @@ fn popup_verdict(trash: bool, same_site: bool, click: Option<bool>) -> bool {
     !trash && (click == Some(true) || (same_site && click.is_some()))
 }
 
-// curl.exe ships with Windows. The full path stops a planted curl.exe next to Riffle from running.
+// curl.exe ships with Windows. The full path stops a planted curl.exe next to Meridian from running.
 fn download_file(url: &str, path: &Path, valid: fn(&str) -> bool) {
     const CREATE_NO_WINDOW: u32 = 0x0800_0000;
     let curl = PathBuf::from(std::env::var_os("SystemRoot").unwrap_or_else(|| "C:\\Windows".into())).join("System32\\curl.exe");
@@ -3850,7 +4230,7 @@ fn early_script(engine: &Engine, url: &str) -> String {
     let rules: Vec<Value> = found.procedural_actions.iter().filter_map(|r| serde_json::from_str(r).ok()).collect();
     let procedural = if rules.is_empty() { String::new() } else { format!("{PROCEDURAL_SCRIPT}({});", Value::Array(rules)) };
     format!(
-        "if(window===top&&!window.__riffleRules){{window.__riffleRules=document.scripts.length+1;
+        "if(window===top&&!window.__meridianRules){{window.__meridianRules=document.scripts.length+1;
 (c=>{{const a=()=>{{if(!document.documentElement)return new MutationObserver((_,o)=>{{if(document.documentElement){{o.disconnect();a()}}}}).observe(document,{{childList:true}});const s=document.createElement('style');s.textContent=c;document.documentElement.appendChild(s)}};if(c)a()}})({});
 {procedural}
 try{{{}}}catch(e){{}}
@@ -4009,7 +4389,7 @@ fn key_shortcut(key: u32, shift: bool) -> Option<&'static str> {
         ('U', false) => "view_source",
         ('I' | 'J' | 'C', true) => "dev_tools",
         ('O', true) => "bookmarks",
-        ('A', true) => "tab_search",
+        ('A', true) | ('K', false) => "tab_search",
         ('P', true) => "picture_in_picture",
         ('\t', false) => "next_tab",
         ('\t', true) => "prev_tab",
@@ -4222,34 +4602,28 @@ fn merge_bookmarks(bookmarks: &mut Vec<Value>, found: Vec<(String, String)>) -> 
 fn error_page_text(status: COREWEBVIEW2_WEB_ERROR_STATUS) -> Option<(&'static str, &'static str, &'static [&'static str])> {
     const CHECK_CONNECTION: &[&str] = &["Check your Wi-Fi or network cable", "Try again in a moment"];
     Some(match status {
-        COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED => ("No internet connection", "Riffle can't reach the internet right now. This page will come back by itself once you're connected.", CHECK_CONNECTION),
+        COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED => ("No internet connection", "Meridian can't reach the internet right now. This page will come back by itself once you're connected.", CHECK_CONNECTION),
         COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT => ("This site took too long to respond", "Your connection may be slow, or the site may be busy.", CHECK_CONNECTION),
         COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED => ("This site can't be found", "The address may be misspelled, or the site may no longer exist.", &["Check the address for typing mistakes", "Check your internet connection"]),
         COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT | COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE => ("Can't connect to this site", "The site isn't accepting connections right now. It may be down, or your network may be blocking it.", &["Try again in a moment", "Check your internet connection"]),
         COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET => ("The connection was interrupted", "The connection to this site dropped while the page was loading.", CHECK_CONNECTION),
-        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED | COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS => ("This site's connection isn't secure", "Riffle stopped loading this page because its security certificate isn't valid. Someone could be trying to read what you send, so don't enter passwords or card details here.", &["Check your computer's date and time are right"]),
-        COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED => ("This page isn't working", "The site sent Riffle round in a loop.", &["Try again in a moment"]),
-        COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE | COREWEBVIEW2_WEB_ERROR_STATUS_UNEXPECTED_ERROR => ("Something went wrong", "This site sent back something Riffle couldn't use.", &["Try again in a moment"]),
-        COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN => ("Something went wrong", "Riffle couldn't load this page.", &["Try again in a moment", "Check your internet connection"]),
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED | COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS => ("This site's connection isn't secure", "Meridian stopped loading this page because its security certificate isn't valid. Someone could be trying to read what you send, so don't enter passwords or card details here.", &["Check your computer's date and time are right"]),
+        COREWEBVIEW2_WEB_ERROR_STATUS_REDIRECT_FAILED => ("This page isn't working", "The site sent Meridian round in a loop.", &["Try again in a moment"]),
+        COREWEBVIEW2_WEB_ERROR_STATUS_ERROR_HTTP_INVALID_SERVER_RESPONSE | COREWEBVIEW2_WEB_ERROR_STATUS_UNEXPECTED_ERROR => ("Something went wrong", "This site sent back something Meridian couldn't use.", &["Try again in a moment"]),
+        COREWEBVIEW2_WEB_ERROR_STATUS_UNKNOWN => ("Something went wrong", "Meridian couldn't load this page.", &["Try again in a moment", "Check your internet connection"]),
         _ => return None,
     })
 }
 
-/// The icon drawing and tone for each failure: info, warning or danger.
+/// The sprite icon (icons.html id, without "i-") and tone for each failure: info, warning or danger.
 fn error_page_look(status: COREWEBVIEW2_WEB_ERROR_STATUS) -> (&'static str, &'static str) {
-    const WIFI_OFF: &str = r#"<path d="M2 2l20 20M8.500 16.500a5 5 0 0 1 7 0M2 8.800a15 15 0 0 1 4.200-2.700M10.700 5.100A15 15 0 0 1 22 8.800M5 12.900a10 10 0 0 1 5.200-2.800M18.500 12.900c-.6-.6-1.300-1.100-2-1.500M12 20h.01"/>"#;
-    const CLOCK: &str = r#"<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>"#;
-    const SEARCH: &str = r#"<circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/>"#;
-    const CLOUD_OFF: &str = r#"<path d="M2 2l20 20M5.800 5.800A7 7 0 0 0 7 19h10c.7 0 1.300-.1 1.900-.4M21.500 16a4.500 4.500 0 0 0-4-6.900h-.8A7 7 0 0 0 10 5.100"/>"#;
-    const SHIELD_ALERT: &str = r#"<path d="M12 3 5 6v5c0 4.500 3 8 7 10 4-2 7-5.500 7-10V6zM12 8v4M12 16h.01"/>"#;
-    const WARNING: &str = r#"<path d="M12 4 3 20h18zM12 10v4M12 17h.01"/>"#;
     match status {
-        COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED | COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET => (WIFI_OFF, "info"),
-        COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT => (CLOCK, "warning"),
-        COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED => (SEARCH, "info"),
-        COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT | COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE => (CLOUD_OFF, "warning"),
-        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED | COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS => (SHIELD_ALERT, "danger"),
-        _ => (WARNING, "warning"),
+        COREWEBVIEW2_WEB_ERROR_STATUS_DISCONNECTED | COREWEBVIEW2_WEB_ERROR_STATUS_CONNECTION_RESET => ("wifi-off", "info"),
+        COREWEBVIEW2_WEB_ERROR_STATUS_TIMEOUT => ("clock", "warning"),
+        COREWEBVIEW2_WEB_ERROR_STATUS_HOST_NAME_NOT_RESOLVED => ("search", "info"),
+        COREWEBVIEW2_WEB_ERROR_STATUS_CANNOT_CONNECT | COREWEBVIEW2_WEB_ERROR_STATUS_SERVER_UNREACHABLE => ("cloud-off", "warning"),
+        COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_EXPIRED | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_COMMON_NAME_IS_INCORRECT | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_IS_INVALID | COREWEBVIEW2_WEB_ERROR_STATUS_CERTIFICATE_REVOKED | COREWEBVIEW2_WEB_ERROR_STATUS_CLIENT_CERTIFICATE_CONTAINS_ERRORS => ("shield-alert", "danger"),
+        _ => ("alert", "warning"),
     }
 }
 
@@ -4260,6 +4634,7 @@ fn html_text(text: &str) -> String {
 fn error_page(look: (&str, &str), title: &str, detail: &str, tips: &[&str], site: &str, action: &str, retry_online: bool) -> String {
     let tips: String = tips.iter().map(|tip| format!("<li>{}</li>", html_text(tip))).collect();
     ERROR_HTML
+        .replace("<!--ICONS-->", ICONS_HTML)
         .replace("__ICON__", look.0)
         .replace("__TONE__", look.1)
         .replace("__TITLE__", &html_text(title))
@@ -4303,8 +4678,146 @@ fn report_crashes(view: &WebView, id: u64, proxy: EventLoopProxy<Msg>) {
     }
 }
 
+thread_local! {
+    // This window's running downloads by file path, for Pause, Resume and Cancel. COM objects stay on the UI thread.
+    static DOWNLOAD_OPS: RefCell<std::collections::HashMap<String, ICoreWebView2DownloadOperation>> = RefCell::default();
+}
+
+/// Downloads through WebView2 directly rather than wry's download handlers: wry reports a paused download as
+/// failed and gives no progress. Private downloads still save the file, but stay off the saved list.
+fn watch_downloads(view: &WebView, id: u64, private: bool, owner: isize, proxy: EventLoopProxy<Msg>) {
+    let Ok(webview) = view.webview().cast::<ICoreWebView2_4>() else { return };
+    let bytes = |op: &ICoreWebView2DownloadOperation| {
+        let (mut received, mut total) = (0i64, 0i64);
+        // SAFETY: COM calls on the UI thread writing into local values.
+        unsafe {
+            let _ = op.BytesReceived(&mut received);
+            let _ = op.TotalBytesToReceive(&mut total);
+        }
+        (received, total)
+    };
+    // SAFETY: COM calls on the UI thread that owns this web view, with strings that outlive the calls.
+    let handler = DownloadStartingEventHandler::create(Box::new(move |_, args| unsafe {
+        let Some(args) = args else { return Ok(()) };
+        let op = args.DownloadOperation()?;
+        let mut raw = PWSTR::null();
+        args.ResultFilePath(&mut raw)?;
+        let mut path = PathBuf::from(take_pwstr(raw));
+        if !choose_download_path(owner, &mut path) {
+            return args.SetCancel(true);
+        }
+        args.SetResultFilePath(&windows::core::HSTRING::from(path.as_os_str()))?;
+        args.SetHandled(true)?; // no engine download bubble: Meridian shows its own
+        let mut raw = PWSTR::null();
+        op.Uri(&mut raw)?;
+        let path = path.display().to_string();
+        DOWNLOAD_OPS.with(|ops| ops.borrow_mut().insert(path.clone(), op.clone()));
+        drop(proxy.send_event(Msg::DownloadStarted(id, take_pwstr(raw), path.clone(), private)));
+        let (progress, done, progress_path, done_path) = (proxy.clone(), proxy.clone(), path.clone(), path);
+        let mut last = (Instant::now(), 0i64, 0f64); // the last update sent: when, bytes, speed
+        let _ = op.add_BytesReceivedChanged(
+            &BytesReceivedChangedEventHandler::create(Box::new(move |op, _| {
+                let Some(op) = op else { return Ok(()) };
+                let elapsed = last.0.elapsed().as_secs_f64();
+                if elapsed < DOWNLOAD_UPDATE_SECS {
+                    return Ok(());
+                }
+                let (received, total) = bytes(&op);
+                let now = (received - last.1).max(0) as f64 / elapsed;
+                let speed = if last.2 > 0.0 { last.2 * 0.7 + now * 0.3 } else { now }; // smoothed, so time left doesn't jump around
+                last = (Instant::now(), received, speed);
+                drop(progress.send_event(Msg::DownloadProgress(progress_path.clone(), received, total, speed, false)));
+                Ok(())
+            })),
+            &mut Default::default(),
+        );
+        let _ = op.add_StateChanged(
+            &StateChangedEventHandler::create(Box::new(move |op, _| {
+                let Some(op) = op else { return Ok(()) };
+                let (mut state, mut reason) = (COREWEBVIEW2_DOWNLOAD_STATE::default(), COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON::default());
+                op.State(&mut state)?;
+                op.InterruptReason(&mut reason)?;
+                // Pausing reads as interrupted, but the download can still go on.
+                let paused = state == COREWEBVIEW2_DOWNLOAD_STATE_INTERRUPTED && reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_PAUSED;
+                if state == COREWEBVIEW2_DOWNLOAD_STATE_IN_PROGRESS || paused {
+                    let (received, total) = bytes(&op);
+                    drop(done.send_event(Msg::DownloadProgress(done_path.clone(), received, total, 0.0, paused)));
+                    return Ok(());
+                }
+                DOWNLOAD_OPS.with(|ops| ops.borrow_mut().remove(&done_path));
+                let end = if state == COREWEBVIEW2_DOWNLOAD_STATE_COMPLETED {
+                    "done"
+                } else if reason == COREWEBVIEW2_DOWNLOAD_INTERRUPT_REASON_USER_CANCELED {
+                    "canceled"
+                } else {
+                    "failed"
+                };
+                drop(done.send_event(Msg::DownloadDone(id, done_path.clone(), end)));
+                Ok(())
+            })),
+            &mut Default::default(),
+        );
+        Ok(())
+    }));
+    // SAFETY: a COM call on the UI thread that owns this web view.
+    let _ = unsafe { webview.add_DownloadStarting(&handler, &mut Default::default()) };
+}
+
+/// Pauses, resumes or cancels one of this window's running downloads. Anything else is ignored.
+fn control_download(path: &str, action: &str) {
+    let Some(op) = DOWNLOAD_OPS.with(|ops| ops.borrow().get(path).cloned()) else { return };
+    // SAFETY: COM calls on the UI thread that started the download.
+    let _ = unsafe {
+        match action {
+            "pause" => op.Pause(),
+            "resume" => op.Resume(),
+            "cancel" => op.Cancel(),
+            _ => Ok(()),
+        }
+    };
+}
+
+/// Sizes the way Windows Explorer shows them: 1 KB is 1024 bytes.
+fn format_bytes(bytes: i64) -> String {
+    let units = ["KB", "MB", "GB", "TB"];
+    if bytes < 1024 {
+        return format!("{} bytes", bytes.max(0));
+    }
+    let (mut size, mut unit) = (bytes as f64 / 1024.0, 0);
+    while size >= 1024.0 && unit < units.len() - 1 {
+        size /= 1024.0;
+        unit += 1;
+    }
+    if size < 10.0 { format!("{size:.1} {}", units[unit]) } else { format!("{size:.0} {}", units[unit]) }
+}
+
+fn format_time_left(secs: f64) -> String {
+    let secs = secs.max(1.0).ceil() as u64;
+    match secs {
+        0..60 => format!("{secs} sec left"),
+        60..3600 => format!("{} min left", secs.div_ceil(60)),
+        _ => format!("{} hr {} min left", secs / 3600, secs % 3600 / 60),
+    }
+}
+
+/// What the download note and the Downloads page show for a running download.
+fn download_progress(received: i64, total: i64, speed: f64, paused: bool) -> Value {
+    let amount = if total > 0 { format!("{} of {}", format_bytes(received), format_bytes(total)) } else { format_bytes(received) };
+    let text = if paused {
+        format!("Paused, {amount}")
+    } else if total > 0 && speed > 0.0 {
+        format!("{amount}, {}", format_time_left((total - received).max(0) as f64 / speed))
+    } else if speed > 0.0 {
+        format!("{amount}, {}/s", format_bytes(speed as i64))
+    } else {
+        amount
+    };
+    let percent = (total > 0).then(|| received.clamp(0, total) * 100 / total);
+    json!({"text": text, "percent": percent, "paused": paused})
+}
+
 /// Floats the page's playing video, or brings it back. Through DevTools, because a browser only allows this after
-/// a user gesture, and the gesture happened in Riffle rather than in the page.
+/// a user gesture, and the gesture happened in Meridian rather than in the page.
 fn toggle_picture_in_picture(view: &WebView) {
     let script = "(()=>{if(document.pictureInPictureElement)return document.exitPictureInPicture();const v=[...document.querySelectorAll('video')].filter(x=>x.readyState>0),el=v.find(x=>!x.paused)||v[0];if(!el)return;el.disablePictureInPicture=false;return el.requestPictureInPicture()})()";
     let params = windows::core::HSTRING::from(json!({"expression": script, "userGesture": true, "awaitPromise": true}).to_string());
@@ -4405,7 +4918,7 @@ unsafe extern "system" fn engine_window_shown(_: HWINEVENTHOOK, event: u32, hwnd
     });
 }
 
-/// Undoes the docking first, unseen. Closing it while still a child of Riffle's window could make the engine
+/// Undoes the docking first, unseen. Closing it while still a child of Meridian's window could make the engine
 /// drop the next DevTools window it opens.
 fn close_docked_devtools(hwnd: HWND) {
     set_see_through(hwnd, true);
@@ -4505,6 +5018,11 @@ fn is_web(url: &str) -> bool {
     Url::parse(url).is_ok_and(|u| matches!(u.scheme(), "http" | "https"))
 }
 
+/// The address a saved tab reopens at: a web page, or the welcome page under its old or new name. Nothing else.
+fn restored_url(url: &str) -> Option<&str> {
+    if url == OLD_WELCOME_URL || url == WELCOME_URL { Some(WELCOME_URL) } else { Some(url).filter(|u| is_web(u)) }
+}
+
 // Keeps the toolbar and panel on their built-in page, since they can run browser commands.
 fn is_built_in_page(url: String) -> bool {
     url.starts_with("about:") || url.starts_with("data:")
@@ -4561,7 +5079,7 @@ fn site_list(raw: &Value) -> Vec<String> {
     raw.as_array().into_iter().flatten().filter_map(Value::as_str).filter(valid).map(str::to_string).collect()
 }
 
-/// A download cut off by closing Riffle can never finish, so it must not read as still running.
+/// A download cut off by closing Meridian can never finish, so it must not read as still running.
 fn load_downloads(path: &Path) -> Vec<Value> {
     let mut list = load_json(path).as_array().cloned().unwrap_or_default();
     for entry in list.iter_mut().filter(|d| d["state"] == "downloading") {
@@ -4585,26 +5103,26 @@ fn local_dir(rest: &str) -> Option<PathBuf> {
 const INSTALL_POINTER: &str = "install-location.txt"; // in the data folder, for a folder chosen during setup
 
 fn install_dir() -> Option<PathBuf> {
-    let chosen = local_dir("Riffle").and_then(|d| std::fs::read_to_string(d.join(INSTALL_POINTER)).ok()).map(|text| PathBuf::from(text.trim())).filter(|p| p.is_absolute());
-    chosen.or_else(|| local_dir("Programs\\Riffle"))
+    let chosen = local_dir("Meridian").and_then(|d| std::fs::read_to_string(d.join(INSTALL_POINTER)).ok()).map(|text| PathBuf::from(text.trim())).filter(|p| p.is_absolute());
+    chosen.or_else(|| local_dir("Programs\\Meridian"))
 }
 
-/// Riffle always gets a folder of its own, because uninstalling deletes the whole folder.
-fn riffle_folder(chosen: &Path) -> PathBuf {
-    if chosen.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Riffle")) { chosen.to_path_buf() } else { chosen.join("Riffle") }
+/// Meridian always gets a folder of its own, because uninstalling deletes the whole folder.
+fn meridian_folder(chosen: &Path) -> PathBuf {
+    if chosen.file_name().is_some_and(|n| n.eq_ignore_ascii_case("Meridian")) { chosen.to_path_buf() } else { chosen.join("Meridian") }
 }
 
-/// Why this folder can't take Riffle. Refuses one holding other files, which uninstalling would delete.
+/// Why this folder can't take Meridian. Refuses one holding other files, which uninstalling would delete.
 fn folder_problem(dir: &Path) -> Option<&'static str> {
     if !dir.is_absolute() {
         return Some("Choose a full folder path.");
     }
     let mut files = std::fs::read_dir(dir).ok()?.flatten();
-    (!dir.join("riffle-browser.exe").exists() && files.next().is_some()).then_some("That Riffle folder already has other files in it. Choose a different location.")
+    (!dir.join("meridian-browser.exe").exists() && files.next().is_some()).then_some("That Meridian folder already has other files in it. Choose a different location.")
 }
 
 fn start_menu_link() -> Option<PathBuf> {
-    std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("Microsoft\\Windows\\Start Menu\\Programs\\Riffle.lnk"))
+    std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("Microsoft\\Windows\\Start Menu\\Programs\\Meridian.lnk"))
 }
 
 fn is_installed() -> bool {
@@ -4640,13 +5158,13 @@ fn powershell(script: &str) -> std::io::Result<std::process::Child> {
         .spawn()
 }
 
-const UNINSTALL_KEY: &str = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Riffle";
-const PROG_KEY: &str = "HKCU:\\Software\\Classes\\RiffleHTML";
-const CLIENT_KEY: &str = "HKCU:\\Software\\Clients\\StartMenuInternet\\Riffle";
+const UNINSTALL_KEY: &str = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Meridian";
+const PROG_KEY: &str = "HKCU:\\Software\\Classes\\MeridianHTML";
+const CLIENT_KEY: &str = "HKCU:\\Software\\Clients\\StartMenuInternet\\Meridian";
 
 fn desktop_link() -> Option<PathBuf> {
     // The real Desktop folder, which OneDrive and users can move away from the profile.
-    known_folder(&FOLDERID_Desktop).map(|d| PathBuf::from(d).join("Riffle.lnk"))
+    known_folder(&FOLDERID_Desktop).map(|d| PathBuf::from(d).join("Meridian.lnk"))
 }
 
 fn install_script(exe: &str, dir: &str, link: &str, desktop: Option<&str>, pin_start: bool) -> String {
@@ -4656,47 +5174,47 @@ fn install_script(exe: &str, dir: &str, link: &str, desktop: Option<&str>, pin_s
     let open = ps_quote(&format!("\"{exe}\" \"%1\""));
     let launch = ps_quote(&format!("\"{exe}\""));
     let version = env!("CARGO_PKG_VERSION");
-    let desktop_part = desktop.map_or(String::new(), |d| format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut({}); $s.TargetPath={q_exe}; $s.Description='Riffle - lightweight web browser with ad blocking'; $s.Save()\n", ps_quote(d)));
-    // Best effort: Windows may refuse, and Riffle is still in the Start menu's list of apps.
+    let desktop_part = desktop.map_or(String::new(), |d| format!("$s=(New-Object -ComObject WScript.Shell).CreateShortcut({}); $s.TargetPath={q_exe}; $s.Description='Meridian - lightweight web browser with ad blocking'; $s.Save()\n", ps_quote(d)));
+    // Best effort: Windows may refuse, and Meridian is still in the Start menu's list of apps.
     let start_part = if pin_start { format!("try {{ (New-Object -ComObject Shell.Application).Namespace((Split-Path {q_link})).ParseName((Split-Path {q_link} -Leaf)).InvokeVerb('startpin') }} catch {{}}\n") } else { String::new() };
     format!(
         "$ErrorActionPreference='Stop'
 New-Item -ItemType Directory -Force (Split-Path {q_link}) | Out-Null
-$s=(New-Object -ComObject WScript.Shell).CreateShortcut({q_link}); $s.TargetPath={q_exe}; $s.Description='Riffle - lightweight web browser with ad blocking'; $s.Save()
+$s=(New-Object -ComObject WScript.Shell).CreateShortcut({q_link}); $s.TargetPath={q_exe}; $s.Description='Meridian - lightweight web browser with ad blocking'; $s.Save()
 {desktop_part}New-Item '{UNINSTALL_KEY}' -Force | Out-Null
-$v=@{{DisplayName='Riffle';DisplayIcon={q_exe};DisplayVersion='{version}';Publisher='Riffle';InstallLocation={q_dir};UninstallString={uninstall};QuietUninstallString={quiet}}}
+$v=@{{DisplayName='Meridian';DisplayIcon={q_exe};DisplayVersion='{version}';Publisher='Meridian';InstallLocation={q_dir};UninstallString={uninstall};QuietUninstallString={quiet}}}
 foreach($k in $v.Keys){{New-ItemProperty '{UNINSTALL_KEY}' -Name $k -Value $v[$k] -PropertyType String -Force | Out-Null}}
 foreach($k in 'NoModify','NoRepair'){{New-ItemProperty '{UNINSTALL_KEY}' -Name $k -Value 1 -PropertyType DWord -Force | Out-Null}}
 New-ItemProperty '{UNINSTALL_KEY}' -Name EstimatedSize -Value ([int]((Get-Item -LiteralPath {q_exe}).Length/1024)) -PropertyType DWord -Force | Out-Null
 function Put($path,$value){{ New-Item $path -Force | Out-Null; if($value){{ Set-Item $path -Value $value }} }}
-Put '{PROG_KEY}' 'Riffle Web Document'
+Put '{PROG_KEY}' 'Meridian Web Document'
 Put '{PROG_KEY}\\DefaultIcon' {q_exe}
 Put '{PROG_KEY}\\shell\\open\\command' {open}
-Put '{CLIENT_KEY}' 'Riffle'
+Put '{CLIENT_KEY}' 'Meridian'
 Put '{CLIENT_KEY}\\DefaultIcon' {q_exe}
 Put '{CLIENT_KEY}\\shell\\open\\command' {launch}
 Put '{CLIENT_KEY}\\Capabilities' $null
-foreach($k in @{{ApplicationName='Riffle';ApplicationDescription='Lightweight web browser with ad blocking';ApplicationIcon={q_exe}}}.GetEnumerator()){{New-ItemProperty '{CLIENT_KEY}\\Capabilities' -Name $k.Key -Value $k.Value -PropertyType String -Force | Out-Null}}
+foreach($k in @{{ApplicationName='Meridian';ApplicationDescription='Lightweight web browser with ad blocking';ApplicationIcon={q_exe}}}.GetEnumerator()){{New-ItemProperty '{CLIENT_KEY}\\Capabilities' -Name $k.Key -Value $k.Value -PropertyType String -Force | Out-Null}}
 Put '{CLIENT_KEY}\\Capabilities\\URLAssociations' $null
-foreach($k in 'http','https'){{New-ItemProperty '{CLIENT_KEY}\\Capabilities\\URLAssociations' -Name $k -Value 'RiffleHTML' -PropertyType String -Force | Out-Null}}
+foreach($k in 'http','https'){{New-ItemProperty '{CLIENT_KEY}\\Capabilities\\URLAssociations' -Name $k -Value 'MeridianHTML' -PropertyType String -Force | Out-Null}}
 if(-not(Test-Path 'HKCU:\\Software\\RegisteredApplications')){{New-Item 'HKCU:\\Software\\RegisteredApplications' | Out-Null}}
-New-ItemProperty 'HKCU:\\Software\\RegisteredApplications' -Name Riffle -Value 'Software\\Clients\\StartMenuInternet\\Riffle\\Capabilities' -PropertyType String -Force | Out-Null
+New-ItemProperty 'HKCU:\\Software\\RegisteredApplications' -Name Meridian -Value 'Software\\Clients\\StartMenuInternet\\Meridian\\Capabilities' -PropertyType String -Force | Out-Null
 {start_part}"
     )
 }
 
-/// Closes Riffle and removes everything but its own folder. Never stops `keep`, the process running this uninstall.
+/// Closes Meridian and removes everything but its own folder. Never stops `keep`, the process running this uninstall.
 fn uninstall_script(exe: &str, link: &str, desktop: &str, data: Option<&str>, keep: u32) -> String {
     let (q_exe, q_link, q_desktop) = (ps_quote(exe), ps_quote(link), ps_quote(desktop));
     let q_old = ps_quote(&Path::new(exe).with_extension("old").to_string_lossy()); // a window still open since an update
     let wipe = data.map_or(String::new(), |d| format!("\nforeach($i in 1..15){{ Remove-Item -LiteralPath {0} -Recurse -Force -ErrorAction SilentlyContinue; if(-not(Test-Path -LiteralPath {0})){{break}}; Start-Sleep 1 }}", ps_quote(d)));
     format!(
-        "Get-Process riffle-browser -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq {q_exe} -and $_.Id -ne {keep} }} | Stop-Process -Force
-Get-Process riffle-browser -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq {q_old} }} | Stop-Process -Force
+        "Get-Process meridian-browser -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq {q_exe} -and $_.Id -ne {keep} }} | Stop-Process -Force
+Get-Process meridian-browser -ErrorAction SilentlyContinue | Where-Object {{ $_.Path -eq {q_old} }} | Stop-Process -Force
 Start-Sleep 2
 try {{ (New-Object -ComObject Shell.Application).Namespace((Split-Path {q_link})).ParseName((Split-Path {q_link} -Leaf)).InvokeVerb('startunpin') }} catch {{}}
 Remove-Item '{UNINSTALL_KEY}','{PROG_KEY}','{CLIENT_KEY}' -Recurse -Force -ErrorAction SilentlyContinue
-Remove-ItemProperty 'HKCU:\\Software\\RegisteredApplications' -Name Riffle -Force -ErrorAction SilentlyContinue
+Remove-ItemProperty 'HKCU:\\Software\\RegisteredApplications' -Name Meridian -Force -ErrorAction SilentlyContinue
 Remove-Item -LiteralPath {q_link},{q_desktop} -Force -ErrorAction SilentlyContinue{wipe}"
     )
 }
@@ -4711,7 +5229,7 @@ foreach($i in 1..15){{ Remove-Item -LiteralPath {q_dir} -Recurse -Force -ErrorAc
 }
 
 fn taskbar_pinned() -> bool {
-    std::env::var_os("APPDATA").is_some_and(|d| PathBuf::from(d).join("Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Riffle.lnk").exists())
+    std::env::var_os("APPDATA").is_some_and(|d| PathBuf::from(d).join("Microsoft\\Internet Explorer\\Quick Launch\\User Pinned\\TaskBar\\Meridian.lnk").exists())
 }
 
 /// "v1.2.3" as numbers. Anything else, such as a test release's "1.2.3-rc1", is never installed.
@@ -4749,10 +5267,10 @@ fn fetch_text(url: &str) -> Option<String> {
     out.status.success().then(|| String::from_utf8_lossy(&out.stdout).to_string())
 }
 
-/// Puts dir's riffle-browser.new in place. Windows allows renaming a running program, so open windows carry on
+/// Puts dir's meridian-browser.new in place. Windows allows renaming a running program, so open windows carry on
 /// with the old version and the next start gets the new one. Any failure leaves the old version working.
 fn swap_in_update(dir: &Path) -> std::io::Result<()> {
-    let (exe, new, old) = (dir.join("riffle-browser.exe"), dir.join("riffle-browser.new"), dir.join("riffle-browser.old"));
+    let (exe, new, old) = (dir.join("meridian-browser.exe"), dir.join("meridian-browser.new"), dir.join("meridian-browser.old"));
     let (uninstaller, old_uninstaller) = (dir.join("uninstall.exe"), dir.join("uninstall.old"));
     let _ = std::fs::remove_file(&old);
     let _ = std::fs::remove_file(&old_uninstaller);
@@ -4781,9 +5299,9 @@ fn update_once(dir: &Path) -> Option<Option<String>> {
     if !is_newer(tag, env!("CARGO_PKG_VERSION")) {
         return Some(None);
     }
-    let expected = listed_hash(&fetch_text(&format!("{RELEASES}/{tag}/SHA256SUMS.txt"))?, "RiffleSetup.exe")?;
-    let new = dir.join("riffle-browser.new");
-    let fetched = std::process::Command::new(system32("curl.exe")).args(["-fsSL", "--proto", "=https", "--max-time", "600", "-o"]).arg(&new).arg(format!("{RELEASES}/{tag}/RiffleSetup.exe")).creation_flags(CREATE_NO_WINDOW).status();
+    let expected = listed_hash(&fetch_text(&format!("{RELEASES}/{tag}/SHA256SUMS.txt"))?, "MeridianSetup.exe")?;
+    let new = dir.join("meridian-browser.new");
+    let fetched = std::process::Command::new(system32("curl.exe")).args(["-fsSL", "--proto", "=https", "--max-time", "600", "-o"]).arg(&new).arg(format!("{RELEASES}/{tag}/MeridianSetup.exe")).creation_flags(CREATE_NO_WINDOW).status();
     if !fetched.is_ok_and(|s| s.success()) || file_hash(&new).as_deref() != Some(expected.as_str()) || swap_in_update(dir).is_err() {
         let _ = std::fs::remove_file(&new);
         return None;
@@ -4821,7 +5339,7 @@ fn update_due(since_last: Option<Duration>, just_opened: bool) -> bool {
 fn keep_updated(data_dir: PathBuf, proxy: EventLoopProxy<Msg>) {
     let Some(dir) = install_dir().filter(|_| is_installed()) else { return };
     std::thread::spawn(move || {
-        for leftover in ["riffle-browser.old", "uninstall.old", "riffle-browser.new"] {
+        for leftover in ["meridian-browser.old", "uninstall.old", "meridian-browser.new"] {
             let _ = std::fs::remove_file(dir.join(leftover)); // fails harmlessly while an old window is open
         }
         let stamp = data_dir.join("update-check");
@@ -4844,26 +5362,26 @@ fn keep_updated(data_dir: PathBuf, proxy: EventLoopProxy<Msg>) {
     });
 }
 
-/// Copies Riffle to the user's own programs folder and lists it in Windows. Needs no administrator rights.
+/// Copies Meridian to the user's own programs folder and lists it in Windows. Needs no administrator rights.
 fn install_app(chosen: &Path, desktop: bool, pin_start: bool, step: impl Fn(u32, &str)) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let dir = riffle_folder(chosen);
+    let dir = meridian_folder(chosen);
     if let Some(problem) = folder_problem(&dir) {
         return Err(problem.into());
     }
     let link = start_menu_link().ok_or("APPDATA is not set")?;
-    let target = dir.join("riffle-browser.exe");
+    let target = dir.join("meridian-browser.exe");
     step(15, "Copying files");
     let here = std::env::current_exe()?.parent().map(|p| p.to_string_lossy().to_lowercase());
     if here != Some(dir.to_string_lossy().to_lowercase()) {
-        std::fs::create_dir_all(&dir).map_err(|e| if e.kind() == std::io::ErrorKind::PermissionDenied { "Riffle can't write to that folder without administrator rights. Go back and choose a different one.".to_string() } else { e.to_string() })?;
-        std::fs::copy(std::env::current_exe()?, &target).map_err(|e| format!("{e}. Close any installed Riffle window and try again"))?;
+        std::fs::create_dir_all(&dir).map_err(|e| if e.kind() == std::io::ErrorKind::PermissionDenied { "Meridian can't write to that folder without administrator rights. Go back and choose a different one.".to_string() } else { e.to_string() })?;
+        std::fs::copy(std::env::current_exe()?, &target).map_err(|e| format!("{e}. Close any installed Meridian window and try again"))?;
     }
     step(45, "Adding the uninstaller");
     // The same file under a second name, which takes no extra disk space. The name makes it uninstall.
     let uninstaller = dir.join("uninstall.exe");
     let _ = std::fs::remove_file(&uninstaller);
     std::fs::hard_link(&target, &uninstaller).or_else(|_| std::fs::copy(&target, &uninstaller).map(drop))?;
-    step(65, "Adding shortcuts and listing Riffle in Windows");
+    step(65, "Adding shortcuts and listing Meridian in Windows");
     let desktop = if desktop { Some(desktop_link().ok_or("The desktop folder was not found")?) } else { None };
     let desktop_text = desktop.as_ref().map(|d| d.to_string_lossy().to_string());
     let script = install_script(&target.to_string_lossy(), &dir.to_string_lossy(), &link.to_string_lossy(), desktop_text.as_deref(), pin_start);
@@ -4871,11 +5389,79 @@ fn install_app(chosen: &Path, desktop: bool, pin_start: bool, step: impl Fn(u32,
     if !done.success() {
         return Err("Windows would not add the shortcuts or the Apps listing".into());
     }
-    let data = local_dir("Riffle").ok_or("LOCALAPPDATA is not set")?;
+    let data = local_dir("Meridian").ok_or("LOCALAPPDATA is not set")?;
     std::fs::create_dir_all(&data)?;
     std::fs::write(data.join(INSTALL_POINTER), dir.to_string_lossy().as_bytes())?;
     step(100, "Finishing");
     Ok(target)
+}
+
+// Up to 0.5.0 this browser was Riffle. Its updater downloads RiffleSetup.exe into its own folder, so the first
+// Meridian start can be the old riffle-browser.exe there. These names are only for finding and removing Riffle.
+const RIFFLE_UNINSTALL_KEY: &str = "HKCU:\\Software\\Microsoft\\Windows\\CurrentVersion\\Uninstall\\Riffle";
+const RIFFLE_PROG_KEY: &str = "HKCU:\\Software\\Classes\\RiffleHTML";
+const RIFFLE_CLIENT_KEY: &str = "HKCU:\\Software\\Clients\\StartMenuInternet\\Riffle";
+
+/// Moves each file and folder of `from` into `to`, skipping the install pointer and anything `to` already has.
+/// A part another window still holds open stays behind and moves on a later start.
+fn move_entries(from: &Path, to: &Path) {
+    let Ok(entries) = std::fs::read_dir(from) else { return };
+    for entry in entries.flatten() {
+        let target = to.join(entry.file_name());
+        if entry.file_name() != INSTALL_POINTER && !target.exists() {
+            let _ = std::fs::rename(entry.path(), target);
+        }
+    }
+}
+
+/// Brings Riffle's bookmarks, history, logins and settings into Meridian, and moves an installed Riffle that has
+/// updated itself into Meridian to Meridian's own folder, shortcuts and Windows listing. True when it started that
+/// new copy, and this one should close. Only an installed copy does this, so a development build never moves data.
+fn migrate_from_riffle() -> bool {
+    let (Some(old_data), Some(new_data)) = (local_dir("Riffle"), local_dir("Meridian")) else { return false };
+    if !old_data.is_dir() {
+        return false;
+    }
+    let old_install = std::fs::read_to_string(old_data.join(INSTALL_POINTER)).ok().map(|t| PathBuf::from(t.trim())).filter(|p| p.is_absolute()).or_else(|| local_dir("Programs\\Riffle"));
+    let here = std::env::current_exe().ok().and_then(|e| e.parent().map(|p| p.to_string_lossy().to_lowercase()));
+    let from_riffle = old_install.as_ref().is_some_and(|d| here == Some(d.to_string_lossy().to_lowercase()));
+    if !from_riffle && !is_installed() {
+        return false;
+    }
+    if std::fs::create_dir_all(&new_data).is_err() {
+        return false;
+    }
+    move_entries(&old_data, &new_data);
+    let Some(old_install) = old_install.filter(|_| from_riffle) else {
+        let _ = std::fs::remove_dir(&old_data); // only once empty
+        return false;
+    };
+    // Meridian goes beside the old folder: Programs\Meridian, or D:\Apps\Meridian for D:\Apps\Riffle.
+    let desktop = known_folder(&FOLDERID_Desktop).is_some_and(|d| PathBuf::from(d).join("Riffle.lnk").exists());
+    let Some(parent) = old_install.parent() else { return false };
+    let Ok(target) = install_app(parent, desktop, false, |_, _| ()) else {
+        return false; // stays where it is and tries again next start
+    };
+    let _ = std::fs::remove_file(old_data.join(INSTALL_POINTER));
+    let _ = std::fs::remove_dir(&old_data);
+    let old_links: Vec<String> = [std::env::var_os("APPDATA").map(|d| PathBuf::from(d).join("Microsoft\\Windows\\Start Menu\\Programs\\Riffle.lnk")), known_folder(&FOLDERID_Desktop).map(|d| PathBuf::from(d).join("Riffle.lnk"))]
+        .into_iter()
+        .flatten()
+        .map(|p| ps_quote(&p.to_string_lossy()))
+        .collect();
+    let cleanup = format!(
+        "Remove-Item '{RIFFLE_UNINSTALL_KEY}','{RIFFLE_PROG_KEY}','{RIFFLE_CLIENT_KEY}' -Recurse -Force -ErrorAction SilentlyContinue
+Remove-ItemProperty 'HKCU:\\Software\\RegisteredApplications' -Name Riffle -Force -ErrorAction SilentlyContinue
+Remove-Item -LiteralPath {} -Force -ErrorAction SilentlyContinue
+{}",
+        old_links.join(","),
+        remove_folder_script(&old_install.to_string_lossy(), std::process::id())
+    );
+    if std::process::Command::new(&target).args(std::env::args().skip(1)).spawn().is_err() {
+        return false; // the old copy keeps running and the next start finds Meridian installed
+    }
+    let _ = powershell(&cleanup);
+    true
 }
 
 enum SetupMsg {
@@ -4884,11 +5470,11 @@ enum SetupMsg {
     Quit,
 }
 
-// The setup window, for installing or removing. In-process rather than a bundled installer tool, since Riffle's one exe already holds everything it copies.
+// The setup window, for installing or removing. In-process rather than a bundled installer tool, since Meridian's one exe already holds everything it copies.
 fn run_setup(removing: bool) -> Result<(), Box<dyn std::error::Error>> {
     let event_loop = EventLoopBuilder::<SetupMsg>::with_user_event().build();
     let window = WindowBuilder::new()
-        .with_title(if removing { "Uninstall Riffle" } else { "Riffle Setup" })
+        .with_title(if removing { "Uninstall Meridian" } else { "Meridian Setup" })
         .with_visible(false) // shown once its page is ready, so there's no blank flash
         .with_inner_size(LogicalSize::new(520.0, 320.0))
         .with_resizable(false)
@@ -4896,13 +5482,13 @@ fn run_setup(removing: bool) -> Result<(), Box<dyn std::error::Error>> {
         .with_window_icon(Some(Icon::from_rgba(logo_rgba(), LOGO_SIZE, LOGO_SIZE)?))
         .build(&event_loop)?;
     // Its own profile: browser windows hold theirs with different engine flags, and it stores nothing worth keeping.
-    let mut context = WebContext::new(Some(std::env::temp_dir().join("RiffleSetup")));
+    let mut context = WebContext::new(Some(std::env::temp_dir().join("MeridianSetup")));
     let proxy = event_loop.create_proxy();
     let current = install_dir().ok_or("LOCALAPPDATA is not set")?;
-    let existing = current.join("riffle-browser.exe").exists();
+    let existing = current.join("meridian-browser.exe").exists();
     let place = current.to_string_lossy().to_string();
     let view = WebViewBuilder::new_with_web_context(&mut context)
-        .with_html(INSTALL_HTML)
+        .with_html(INSTALL_HTML.replace("<!--ICONS-->", ICONS_HTML))
         .with_drag_drop_handler(|_| true)
         .with_navigation_handler(is_built_in_page)
         .with_ipc_handler(move |req| {
@@ -4915,7 +5501,7 @@ fn run_setup(removing: bool) -> Result<(), Box<dyn std::error::Error>> {
                 "finish" => {
                     if command["launch"] == true {
                         if let Some(dir) = install_dir() {
-                            let _ = std::process::Command::new(dir.join("riffle-browser.exe")).spawn();
+                            let _ = std::process::Command::new(dir.join("meridian-browser.exe")).spawn();
                         }
                     }
                     drop(proxy.send_event(SetupMsg::Quit));
@@ -4956,7 +5542,7 @@ fn run_setup(removing: bool) -> Result<(), Box<dyn std::error::Error>> {
             Event::WindowEvent { event: WindowEvent::CloseRequested, .. } | Event::UserEvent(SetupMsg::Quit) => *control_flow = ControlFlow::Exit,
             Event::UserEvent(SetupMsg::Pick(place)) => {
                 let start = Path::new(&place).parent().map(|p| p.to_string_lossy().to_string()).unwrap_or_default();
-                if let Some(folder) = pick_path(window.hwnd() as isize, true, &start, "").map(|p| riffle_folder(&p)) {
+                if let Some(folder) = pick_path(window.hwnd() as isize, true, &start, "").map(|p| meridian_folder(&p)) {
                     let _ = view.evaluate_script(&format!("chosen({},{})", json!(folder.to_string_lossy()), json!(folder_problem(&folder).unwrap_or(""))));
                 }
             }
@@ -4972,9 +5558,9 @@ fn run_setup(removing: bool) -> Result<(), Box<dyn std::error::Error>> {
 fn uninstall_app(wipe: bool, step: impl Fn(u32, &str)) -> Result<(), Box<dyn std::error::Error>> {
     let dir = install_dir().ok_or("LOCALAPPDATA is not set")?;
     let link = start_menu_link().ok_or("APPDATA is not set")?;
-    let data = local_dir("Riffle").ok_or("LOCALAPPDATA is not set")?;
-    let (exe, desktop, data_text) = (dir.join("riffle-browser.exe"), desktop_link().unwrap_or_default(), data.to_string_lossy());
-    step(20, "Closing Riffle");
+    let data = local_dir("Meridian").ok_or("LOCALAPPDATA is not set")?;
+    let (exe, desktop, data_text) = (dir.join("meridian-browser.exe"), desktop_link().unwrap_or_default(), data.to_string_lossy());
+    step(20, "Closing Meridian");
     let script = uninstall_script(&exe.to_string_lossy(), &link.to_string_lossy(), &desktop.to_string_lossy(), wipe.then_some(&*data_text), std::process::id());
     step(50, if wipe { "Removing shortcuts, Windows entries and your data" } else { "Removing shortcuts and Windows entries" });
     powershell(&script)?.wait()?;
@@ -5047,7 +5633,7 @@ fn is_default_browser() -> bool {
             .args(["query", &format!("HKCU\\Software\\Microsoft\\Windows\\Shell\\Associations\\UrlAssociations\\https\\{key}"), "/s"])
             .creation_flags(CREATE_NO_WINDOW)
             .output()
-            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("RiffleHTML"))
+            .is_ok_and(|o| String::from_utf8_lossy(&o.stdout).contains("MeridianHTML"))
     })
 }
 
@@ -5126,7 +5712,7 @@ fn sanitize_toolbar(raw: &Value) -> Value {
 
 fn sanitize_settings(raw: &Value) -> Value {
     let theme = raw["theme"].as_str().filter(|t| ["system", "light", "dark"].contains(t)).unwrap_or("system");
-    let accent = raw["accent"].as_str().filter(|a| a.len() == 7 && a.starts_with('#') && a.is_char_boundary(1) && a[1..].chars().all(|c| c.is_ascii_hexdigit())).unwrap_or(DEFAULT_ACCENT);
+    let accent = raw["accent"].as_str().filter(|a| a.len() == 7 && a.starts_with('#') && a.is_char_boundary(1) && a[1..].chars().all(|c| c.is_ascii_hexdigit()) && !a.eq_ignore_ascii_case(OLD_DEFAULT_ACCENT)).unwrap_or(DEFAULT_ACCENT);
     let search = raw["search"].as_str().filter(|s| Url::parse(s).is_ok_and(|u| u.scheme() == "https")).unwrap_or(SEARCH_URL);
     // A home page that is not an address would turn into a search, so it is dropped instead.
     let home = raw["home"].as_str().and_then(web_address).unwrap_or_default();
@@ -5141,6 +5727,9 @@ fn sanitize_settings(raw: &Value) -> Value {
         "allow_sites": site_list(&raw["allow_sites"]),
         "allow_popups": site_list(&raw["allow_popups"]),
         "adblock": raw["adblock"] != false,
+        "hide_cookie_banners": raw["hide_cookie_banners"] != false,
+        "https_only": raw["https_only"] == true,
+        "http_sites": site_list(&raw["http_sites"]),
         "download_dir": raw["download_dir"].as_str().filter(|d| Path::new(d).is_absolute()).map_or_else(default_download_dir, str::to_string),
         "search_suggest": raw["search_suggest"] != false,
         "agent_mode": raw["agent_mode"] == true,
@@ -5149,6 +5738,12 @@ fn sanitize_settings(raw: &Value) -> Value {
         "auto_update": raw["auto_update"] != false,
         "download_ask": raw["download_ask"] == true,
         "download_show": raw["download_show"] != false,
+        "reduce_motion": raw["reduce_motion"] == true,
+        "newtab_marks": raw["newtab_marks"] != false,
+        "newtab_blocked": raw["newtab_blocked"] != false,
+        "newtab_sites": raw["newtab_sites"] != false,
+        "newtab_background": raw["newtab_background"] == true,
+        "hidden_sites": site_list(&raw["hidden_sites"]),
         "max_live_tabs": raw["max_live_tabs"].as_u64().unwrap_or(DEFAULT_LIVE_TABS).clamp(1, 32),
     })
 }
@@ -5178,6 +5773,32 @@ fn remove_history_entry(text: &str, url: &Value, time: &Value) -> String {
 ")).collect()
 }
 
+/// The most visited sites since `since`, one per host, most visits first (then most recent). Each tile opens the
+/// site's front page, titled from a visit to that page when there is one.
+fn frequent_sites(history: &[Value], hidden: &[Value], since: u64, max: usize) -> Vec<Value> {
+    // (host, visits, last visit, front page title, front page address)
+    let mut sites: Vec<(String, usize, u64, Option<String>, String)> = Vec::new();
+    for entry in history.iter().filter(|e| e["time"].as_u64().unwrap_or(0) >= since) {
+        let Some(url) = entry["url"].as_str().filter(|u| is_web(u)).and_then(|u| Url::parse(u).ok()) else { continue };
+        let Some(host) = url.host_str().map(str::to_string).filter(|h| !hidden.iter().any(|x| x == h.as_str())) else { continue };
+        let time = entry["time"].as_u64().unwrap_or(0);
+        let front = (url.path() == "/" && url.query().is_none()).then(|| entry["title"].as_str().unwrap_or_default().to_string()).filter(|t| !t.is_empty());
+        match sites.iter_mut().find(|s| s.0 == host) {
+            Some(site) => {
+                site.1 += 1;
+                site.2 = site.2.max(time);
+                site.3 = front.or(site.3.take());
+            }
+            None => sites.push((host, 1, time, front, url.origin().ascii_serialization() + "/")),
+        }
+    }
+    sites.sort_by(|a, b| b.1.cmp(&a.1).then(b.2.cmp(&a.2)));
+    sites.into_iter().take(max).map(|(host, _, _, title, url)| {
+        let title = title.unwrap_or_else(|| host.trim_start_matches("www.").to_string());
+        json!({"host": host, "url": url, "title": title})
+    }).collect()
+}
+
 fn compact_history(path: &Path) {
     if std::fs::metadata(path).is_ok_and(|m| m.len() > HISTORY_COMPACT_BYTES) {
         let Some(text) = read_lossy(path) else { return };
@@ -5192,6 +5813,30 @@ fn load_json(path: &Path) -> Value {
         let _ = std::fs::rename(path, path.with_extension("corrupt")); // keep it, the next save would overwrite it
         Value::Null
     })
+}
+
+// Saved tab groups, from disk or from a page: known colours, short names, web addresses only, and capped.
+fn sanitize_saved_groups(value: &Value) -> Vec<Value> {
+    let text = |v: &Value, most: usize| v.as_str().unwrap_or("").chars().take(most).collect::<String>();
+    let groups = value.as_array().into_iter().flatten().filter_map(|g| {
+        let tabs: Vec<Value> = g["tabs"].as_array().into_iter().flatten().filter(|t| t["url"].as_str().is_some_and(is_web)).take(SAVED_GROUP_TABS).map(|t| json!({"url": t["url"], "title": text(&t["title"], 300)})).collect();
+        let color = g["color"].as_str().filter(|c| GROUP_COLORS.iter().any(|(v, _)| v == c)).unwrap_or(GROUP_COLORS[0].0);
+        (!tabs.is_empty()).then(|| json!({"id": g["id"].as_u64().unwrap_or(0), "name": text(&g["name"], 40), "color": color, "tabs": tabs}))
+    });
+    groups.take(SAVED_GROUPS_MAX).collect()
+}
+
+fn load_saved_groups(dir: &Path) -> Vec<Value> {
+    sanitize_saved_groups(&load_json(&dir.join("saved-groups.json")))
+}
+
+fn save_saved_groups(dir: &Path, groups: &[Value]) {
+    let path = dir.join("saved-groups.json");
+    if groups.is_empty() {
+        let _ = std::fs::remove_file(path);
+    } else {
+        save_json(&path, &json!(groups));
+    }
 }
 
 fn save_json(path: &Path, value: &Value) {
@@ -5241,31 +5886,11 @@ fn cast_screen() {
 
 const LOGO_SIZE: u32 = 32;
 
-// The logo from newtab.html drawn as pixels, because a window icon cannot be an SVG: a riffle is the quick,
+// The logo from newtab.html drawn as pixels, because a window icon cannot be an SVG: a meridian is the quick,
 // rippling stretch of a stream. Each pixel is sampled at 4x4 points to smooth the curves.
+/// The Meridian logo for window and taskbar icons, LOGO_SIZE square, rendered from assets/meridian.svg as raw RGBA.
 fn logo_rgba() -> Vec<u8> {
-    let covers = |x: f64, y: f64| -> (bool, bool) {
-        let disc = (x - 16.0).powi(2) + (y - 16.0).powi(2) <= 225.0;
-        let wave = (7.0..=25.0).contains(&x)
-            && [11.0, 16.0, 21.0].iter().any(|base| (y - (base - 2.4 * ((x - 7.0) * std::f64::consts::PI / 9.0).sin())).abs() <= 1.3);
-        (disc, wave)
-    };
-    let mut rgba = Vec::with_capacity((LOGO_SIZE * LOGO_SIZE * 4) as usize);
-    for py in 0..LOGO_SIZE {
-        for px in 0..LOGO_SIZE {
-            let (mut disc, mut wave) = (0u32, 0u32);
-            for sy in 0..4 {
-                for sx in 0..4 {
-                    let (d, w) = covers(px as f64 + (sx as f64 + 0.5) / 4.0, py as f64 + (sy as f64 + 0.5) / 4.0);
-                    disc += u32::from(d);
-                    wave += u32::from(d && w);
-                }
-            }
-            let blend = |teal: u32| ((teal * (disc - wave) + 255 * wave) / disc.max(1)) as u8;
-            rgba.extend_from_slice(&[blend(0x0b), blend(0x6e), blend(0x8f), (disc * 255 / 16) as u8]);
-        }
-    }
-    rgba
+    include_bytes!("../assets/logo-32.rgba").to_vec()
 }
 
 // This app has no console, so failures such as a missing WebView2 runtime need a visible message.
@@ -5275,7 +5900,7 @@ fn show_error(message: &str) {
 
 fn message_box(message: &str, kind: u32) -> i32 {
     let wide = |s: &str| s.encode_utf16().chain([0]).collect::<Vec<u16>>();
-    let (text, caption) = (wide(message), wide("Riffle"));
+    let (text, caption) = (wide(message), wide("Meridian"));
     // SAFETY: both pointers are NUL-terminated buffers that outlive the call.
     unsafe { MessageBoxW(core::ptr::null_mut(), text.as_ptr(), caption.as_ptr(), kind) }
 }
@@ -5283,6 +5908,14 @@ fn message_box(message: &str, kind: u32) -> i32 {
 #[cfg(test)]
 mod tests {
     use super::*;
+
+    #[test]
+    fn hover_card_sits_by_its_tab_inside_the_window() {
+        assert_eq!(hover_card_spot([100.0, 4.0, 200.0, 32.0], false, (1200.0, 800.0), (280.0, 90.0)), (100.0, 40.0));
+        assert_eq!(hover_card_spot([1100.0, 4.0, 90.0, 32.0], false, (1200.0, 800.0), (280.0, 90.0)), (920.0, 40.0)); // pulled in from the right edge
+        assert_eq!(hover_card_spot([8.0, 750.0, 224.0, 36.0], true, (1200.0, 800.0), (280.0, 90.0)), (236.0, 710.0)); // side list: to the right, lifted off the bottom
+        assert_eq!(hover_card_spot([0.0, 0.0, 10.0, 10.0], false, (200.0, 50.0), (280.0, 90.0)), (0.0, 0.0)); // a window smaller than the card
+    }
 
     #[test]
     fn address_bar_understands_urls_and_searches() {
@@ -5313,7 +5946,7 @@ mod tests {
 
     #[test]
     fn agent_port_is_opt_in_and_local_only() {
-        assert!(!browser_args(false).contains("remote-debugging")); // what Riffle's own interface gets in agent mode
+        assert!(!browser_args(false).contains("remote-debugging")); // what Meridian's own interface gets in agent mode
         let args = browser_args(true);
         assert!(args.contains("--remote-debugging-port=9222") && args.contains("--remote-debugging-address=127.0.0.1"));
     }
@@ -5333,6 +5966,8 @@ mod tests {
         assert_eq!(key_shortcut(0x4E, false), Some("new_window"));
         assert_eq!(key_shortcut(0x47, false), None); // plain Ctrl+G
         assert_eq!(key_shortcut(0x41, false), None); // Ctrl+A stays the page's
+        assert_eq!(key_shortcut(0x4B, false), Some("tab_search"));
+        assert_eq!(key_shortcut(0x41, true), Some("tab_search"));
         assert_eq!(key_shortcut(0xBB, true), Some("zoom_in"));
         assert_eq!(key_shortcut(0x6B, false), Some("zoom_in"));
         assert_eq!(key_shortcut(0xBD, false), Some("zoom_out"));
@@ -5342,7 +5977,7 @@ mod tests {
 
     #[test]
     fn a_cut_off_letter_leaves_the_rest_of_history_readable() {
-        let path = std::env::temp_dir().join(format!("riffle-lossy-{}.jsonl", std::process::id()));
+        let path = std::env::temp_dir().join(format!("meridian-lossy-{}.jsonl", std::process::id()));
         std::fs::write(&path, b"{\"url\":\"a\",\"time\":1}\n{\"url\":\"b\",\"title\":\"\xC3").unwrap();
         let text = read_lossy(&path).unwrap();
         std::fs::remove_file(path).unwrap();
@@ -5355,12 +5990,29 @@ mod tests {
     }
 
     #[test]
+    fn moving_riffle_data_keeps_what_meridian_has_and_the_pointer() {
+        let root = std::env::temp_dir().join(format!("meridian-move-test-{}", std::process::id()));
+        let (old, new) = (root.join("Riffle"), root.join("Meridian"));
+        std::fs::create_dir_all(old.join("EBWebView")).unwrap();
+        std::fs::create_dir_all(&new).unwrap();
+        for (dir, name, text) in [(&old, "bookmarks.json", "old"), (&old, "settings.json", "old"), (&old, INSTALL_POINTER, "elsewhere"), (&new, "settings.json", "new")] {
+            std::fs::write(dir.join(name), text).unwrap();
+        }
+        move_entries(&old, &new);
+        assert!(new.join("EBWebView").is_dir() && new.join("bookmarks.json").exists());
+        assert_eq!(std::fs::read_to_string(new.join("settings.json")).unwrap(), "new"); // never overwritten
+        assert!(!new.join(INSTALL_POINTER).exists() && old.join(INSTALL_POINTER).exists());
+        let _ = std::fs::remove_dir_all(&root);
+    }
+
+    #[test]
     fn bad_settings_fall_back_and_good_ones_stay() {
         let bad = sanitize_settings(&json!({"theme": "x", "accent": "red;}", "search": "javascript:alert(1)//", "home": "file:///c:/x", "adblock": "no", "max_live_tabs": 999}));
-        assert_eq!(bad, json!({"theme": "system", "accent": DEFAULT_ACCENT, "search": SEARCH_URL, "home": "", "restore": false, "bookmarks_bar": true, "idle_sleep": true, "allow_sites": [], "allow_popups": [], "adblock": true, "max_live_tabs": 32, "auto_update": true, "agent_mode": false, "tabs_vertical": false, "toolbar": sanitize_toolbar(&Value::Null), "search_suggest": true, "download_dir": default_download_dir(), "download_ask": false, "download_show": true}));
-        let good = json!({"theme": "dark", "accent": "#112233", "search": "https://s.test/?q=", "home": "https://a.org/", "restore": true, "bookmarks_bar": false, "idle_sleep": false, "allow_sites": ["a.org"], "allow_popups": ["b.org"], "adblock": false, "max_live_tabs": 2, "auto_update": false, "agent_mode": true, "tabs_vertical": true, "toolbar": {"extensions": "hide", "downloads": "show", "shield": "hide", "private": "show", "music": "hide", "reader": "auto", "star": "show"}, "search_suggest": false, "download_dir": "C:/x", "download_ask": true, "download_show": false});
+        assert_eq!(bad, json!({"theme": "system", "accent": DEFAULT_ACCENT, "search": SEARCH_URL, "home": "", "restore": false, "bookmarks_bar": true, "idle_sleep": true, "allow_sites": [], "allow_popups": [], "adblock": true, "hide_cookie_banners": true, "https_only": false, "http_sites": [], "max_live_tabs": 32, "auto_update": true, "agent_mode": false, "tabs_vertical": false, "toolbar": sanitize_toolbar(&Value::Null), "search_suggest": true, "download_dir": default_download_dir(), "download_ask": false, "download_show": true, "reduce_motion": false, "newtab_marks": true, "newtab_blocked": true, "newtab_sites": true, "newtab_background": false, "hidden_sites": []}));
+        let good = json!({"theme": "dark", "accent": "#112233", "search": "https://s.test/?q=", "home": "https://a.org/", "restore": true, "bookmarks_bar": false, "idle_sleep": false, "allow_sites": ["a.org"], "allow_popups": ["b.org"], "adblock": false, "hide_cookie_banners": false, "https_only": true, "http_sites": ["d.org"], "max_live_tabs": 2, "auto_update": false, "agent_mode": true, "tabs_vertical": true, "toolbar": {"extensions": "hide", "downloads": "show", "shield": "hide", "private": "show", "music": "hide", "reader": "auto", "star": "show"}, "search_suggest": false, "download_dir": "C:/x", "download_ask": true, "download_show": false, "reduce_motion": true, "newtab_marks": false, "newtab_blocked": false, "newtab_sites": false, "newtab_background": true, "hidden_sites": ["c.org"]});
         assert_eq!(sanitize_settings(&good), good);
         assert_eq!(sanitize_settings(&Value::Null)["adblock"], true);
+        assert_eq!(sanitize_settings(&json!({"accent": "#0B6E8F"}))["accent"], DEFAULT_ACCENT); // the old default moves to the new one
     }
 
     #[test]
@@ -5373,7 +6025,7 @@ mod tests {
 
     #[test]
     fn saving_replaces_the_file_and_corrupt_files_are_kept() {
-        let dir = std::env::temp_dir().join(format!("riffle-test-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("meridian-test-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let path = dir.join("x.json");
         save_json(&path, &json!([1]));
@@ -5437,12 +6089,43 @@ mod tests {
     }
 
     #[test]
+    fn saved_groups_keep_web_tabs_known_colours_and_caps() {
+        let tab = json!({"url": "https://a.test/", "title": "A"});
+        let saved = sanitize_saved_groups(&json!([
+            {"id": 7, "name": "x".repeat(60), "color": "#123456", "tabs": [tab, {"url": "javascript:alert(1)"}, {"url": "file:///c:/x"}, {"url": "https://b.test/", "title": 5}]},
+            {"id": 8, "name": "Empty", "color": "#1868db", "tabs": [{"url": "about:blank"}]},
+            "nonsense",
+        ]));
+        assert_eq!(saved, vec![json!({"id": 7, "name": "x".repeat(40), "color": GROUP_COLORS[0].0, "tabs": [tab, {"url": "https://b.test/", "title": ""}]})]);
+        let many: Vec<Value> = (0..60).map(|i| json!({"id": i, "name": "", "color": "#1868db", "tabs": vec![tab.clone(); 70]})).collect();
+        let capped = sanitize_saved_groups(&json!(many));
+        assert_eq!(capped.len(), SAVED_GROUPS_MAX);
+        assert_eq!(capped[0]["id"], 0); // the newest, first in the file, stay
+        assert_eq!(capped[0]["tabs"].as_array().unwrap().len(), SAVED_GROUP_TABS);
+        assert!(sanitize_saved_groups(&Value::Null).is_empty() && sanitize_saved_groups(&json!({"tabs": []})).is_empty());
+    }
+
+    #[test]
     fn menu_actions_are_all_handled_and_dividers_are_empty() {
         for (label, _, icon, action) in MENU.iter().chain(DEVELOPER_MENU) {
             assert_eq!(label.is_empty(), action.is_empty());
             assert_eq!(label.is_empty(), icon.is_empty());
             assert!(action.is_empty() || ICONS_HTML.contains(&format!("id=\"i-{icon}\"")), "{icon}");
         }
+    }
+
+    #[test]
+    fn command_bar_runs_only_listed_actions() {
+        let names: Vec<&str> = command_actions().map(|m| m.3).collect();
+        for wanted in ["new_tab", "print", "reader", "zoom_in", "zoom_reset", "dev_tools", "settings"] {
+            assert!(names.contains(&wanted), "{wanted}");
+        }
+        for unwanted in ["", "developer", "menu_back", "menu_close", "tab_search", "zoom", "close_tab"] {
+            assert!(!names.contains(&unwanted), "{unwanted}");
+        }
+        assert!(command_actions().all(|m| ICONS_HTML.contains(&format!("id=\"i-{}\"", m.2))));
+        assert_eq!(web_address("javascript:alert(1)"), None);
+        assert_eq!(web_address("file:///C:/x"), None);
     }
 
     #[test]
@@ -5488,19 +6171,19 @@ mod tests {
 
     #[test]
     fn a_chosen_folder_is_never_one_uninstalling_could_empty() {
-        assert_eq!(riffle_folder(Path::new("D:\\Apps")), Path::new("D:\\Apps\\Riffle"));
-        assert_eq!(riffle_folder(Path::new("D:\\")), Path::new("D:\\Riffle"));
-        assert_eq!(riffle_folder(Path::new("D:\\riffle")), Path::new("D:\\riffle"));
-        let base = std::env::temp_dir().join(format!("riffle-folder-test-{}", std::process::id()));
+        assert_eq!(meridian_folder(Path::new("D:\\Apps")), Path::new("D:\\Apps\\Meridian"));
+        assert_eq!(meridian_folder(Path::new("D:\\")), Path::new("D:\\Meridian"));
+        assert_eq!(meridian_folder(Path::new("D:\\meridian")), Path::new("D:\\meridian"));
+        let base = std::env::temp_dir().join(format!("meridian-folder-test-{}", std::process::id()));
         std::fs::create_dir_all(&base).unwrap();
         assert_eq!(folder_problem(&base.join("new")), None);
         assert_eq!(folder_problem(&base), None);
         std::fs::write(base.join("holiday.jpg"), b"x").unwrap();
         assert!(folder_problem(&base).is_some());
-        std::fs::write(base.join("riffle-browser.exe"), b"x").unwrap();
-        assert_eq!(folder_problem(&base), None); // an earlier Riffle, being updated
+        std::fs::write(base.join("meridian-browser.exe"), b"x").unwrap();
+        assert_eq!(folder_problem(&base), None); // an earlier Meridian, being updated
         std::fs::remove_dir_all(&base).unwrap();
-        assert!(folder_problem(Path::new("Riffle")).is_some());
+        assert!(folder_problem(Path::new("Meridian")).is_some());
     }
 
     #[test]
@@ -5526,7 +6209,7 @@ mod tests {
     }
 
     #[test]
-    fn opening_riffle_checks_for_updates() {
+    fn opening_meridian_checks_for_updates() {
         let mins = |m: u64| Some(Duration::from_secs(m * 60));
         assert!(update_due(None, true));
         assert!(update_due(mins(10), true)); // opened again ten minutes later
@@ -5560,16 +6243,17 @@ mod tests {
         assert_eq!(parse_stand_in("data:application/javascript;base64,TWFu"), Some(("application/javascript".to_string(), b"Man".to_vec())));
         assert_eq!(parse_stand_in("https://evil.test/x.js"), None);
         assert_eq!(decode_base64("not base64!"), None);
-        let dir = std::env::temp_dir().join(format!("riffle-cache-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("meridian-cache-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let engine = build_engine(vec!["||ads.test^".to_string()]);
-        save_engine_cache(&dir, &engine, &engine);
+        save_engine_cache(&dir, &engine, &engine, "v");
         let now = std::time::SystemTime::now() - Duration::from_secs(60);
-        let loaded = cached_engine(&dir, "engine.dat", Some(now)).unwrap();
+        let loaded = cached_engine(&dir, "engine.dat", Some(now), "v").unwrap();
         assert!(is_blocked(&loaded, "https://ads.test/a.js", "https://site.test/", "script"));
-        assert!(cached_engine(&dir, "engine.dat", Some(now + Duration::from_secs(3600))).is_none()); // a newer list wins
+        assert!(cached_engine(&dir, "engine.dat", Some(now + Duration::from_secs(3600)), "v").is_none()); // a newer list wins
+        assert!(cached_engine(&dir, "engine.dat", Some(now), "v+cookies").is_none()); // so does a different set of lists
         std::fs::write(dir.join("engine.dat"), "damaged").unwrap();
-        assert!(cached_engine(&dir, "engine.dat", Some(now)).is_none());
+        assert!(cached_engine(&dir, "engine.dat", Some(now), "v").is_none());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
@@ -5607,6 +6291,25 @@ mod tests {
         assert_eq!(marks.len(), 2);
         edit_bookmark(&mut marks, "https://a.test/page", "Moved", Some("https://b.test/"));
         assert_eq!(marks, vec![json!({"url": "https://b.test/", "title": "Moved", "icon": null})]);
+    }
+
+    #[test]
+    fn https_only_upgrades_public_http_and_leaves_the_rest() {
+        let none: &[String] = &[];
+        assert_eq!(https_upgrade("http://example.com/a?b=1#c", none).as_deref(), Some("https://example.com/a?b=1#c"));
+        assert_eq!(https_upgrade("http://example.com:80/", none).as_deref(), Some("https://example.com/"));
+        assert_eq!(https_upgrade("http://8.8.8.8/", none).as_deref(), Some("https://8.8.8.8/"));
+        assert_eq!(https_upgrade("http://example.com:8080/", none), None); // other ports rarely serve https
+        assert_eq!(https_upgrade("https://example.com/", none), None);
+        assert_eq!(https_upgrade("about:blank", none), None);
+        assert_eq!(https_upgrade("file:///c:/x", none), None);
+        for local in ["http://localhost/", "http://localhost:3000/", "http://app.localhost/", "http://site.test/", "http://printer.local/", "http://router/", "http://127.0.0.1/", "http://10.0.0.1/", "http://192.168.1.1/", "http://172.16.0.5/", "http://169.254.1.1/", "http://[::1]/", "http://[fd00::1]/", "http://[fe80::1]/"] {
+            assert_eq!(https_upgrade(local, none), None, "{local}");
+        }
+        let excepted = ["old.org".to_string()];
+        assert_eq!(https_upgrade("http://old.org/x", &excepted), None);
+        assert!(https_upgrade("http://www.old.org/x", &excepted).is_some()); // each exception is for that exact host
+        assert!(https_upgrade("http://notold.org/", &excepted).is_some());
     }
 
     #[test]
@@ -5686,31 +6389,31 @@ mod tests {
     #[test]
     fn checksum_list_gives_only_a_real_hash_for_that_file() {
         let hash = "A".repeat(64);
-        assert_eq!(listed_hash(&format!("{hash}  RiffleSetup.exe\n"), "RiffleSetup.exe"), Some("a".repeat(64)));
-        assert_eq!(listed_hash(&format!("{hash} *RiffleSetup.exe\r\n"), "RiffleSetup.exe"), Some("a".repeat(64)));
-        assert_eq!(listed_hash(&format!("{hash}  Other.exe"), "RiffleSetup.exe"), None);
-        assert_eq!(listed_hash("abc  RiffleSetup.exe", "RiffleSetup.exe"), None);
+        assert_eq!(listed_hash(&format!("{hash}  MeridianSetup.exe\n"), "MeridianSetup.exe"), Some("a".repeat(64)));
+        assert_eq!(listed_hash(&format!("{hash} *MeridianSetup.exe\r\n"), "MeridianSetup.exe"), Some("a".repeat(64)));
+        assert_eq!(listed_hash(&format!("{hash}  Other.exe"), "MeridianSetup.exe"), None);
+        assert_eq!(listed_hash("abc  MeridianSetup.exe", "MeridianSetup.exe"), None);
     }
 
     #[test]
     fn an_update_replaces_both_names_and_a_failed_one_keeps_the_old_version() {
-        let dir = std::env::temp_dir().join(format!("riffle-swap-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("meridian-swap-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
-        std::fs::write(dir.join("riffle-browser.exe"), "old").unwrap();
-        std::fs::hard_link(dir.join("riffle-browser.exe"), dir.join("uninstall.exe")).unwrap();
+        std::fs::write(dir.join("meridian-browser.exe"), "old").unwrap();
+        std::fs::hard_link(dir.join("meridian-browser.exe"), dir.join("uninstall.exe")).unwrap();
         assert!(swap_in_update(&dir).is_err()); // nothing downloaded
-        assert_eq!(std::fs::read_to_string(dir.join("riffle-browser.exe")).unwrap(), "old");
-        std::fs::write(dir.join("riffle-browser.new"), "new").unwrap();
+        assert_eq!(std::fs::read_to_string(dir.join("meridian-browser.exe")).unwrap(), "old");
+        std::fs::write(dir.join("meridian-browser.new"), "new").unwrap();
         swap_in_update(&dir).unwrap();
-        assert_eq!(std::fs::read_to_string(dir.join("riffle-browser.exe")).unwrap(), "new");
+        assert_eq!(std::fs::read_to_string(dir.join("meridian-browser.exe")).unwrap(), "new");
         assert_eq!(std::fs::read_to_string(dir.join("uninstall.exe")).unwrap(), "new");
-        assert!(!dir.join("riffle-browser.new").exists());
+        assert!(!dir.join("meridian-browser.new").exists());
         std::fs::remove_dir_all(dir).unwrap();
     }
 
     #[test]
     fn downloads_never_replace_an_existing_file() {
-        let dir = std::env::temp_dir().join(format!("riffle-unique-{}", std::process::id()));
+        let dir = std::env::temp_dir().join(format!("meridian-unique-{}", std::process::id()));
         std::fs::create_dir_all(&dir).unwrap();
         let name = std::ffi::OsStr::new("a.tar.gz");
         assert_eq!(unique_path(&dir, name), dir.join("a.tar.gz"));
@@ -5761,11 +6464,63 @@ mod tests {
 
     #[test]
     fn unfinished_downloads_read_as_interrupted() {
-        let path = std::env::temp_dir().join(format!("riffle-dl-{}.json", std::process::id()));
+        let path = std::env::temp_dir().join(format!("meridian-dl-{}.json", std::process::id()));
         std::fs::write(&path, r#"[{"state":"downloading"},{"state":"done"}]"#).unwrap();
         let list = load_downloads(&path);
         std::fs::remove_file(path).unwrap();
         assert_eq!((list[0]["state"].as_str(), list[1]["state"].as_str()), (Some("interrupted"), Some("done")));
+    }
+
+    #[test]
+    fn download_sizes_and_times_read_naturally() {
+        assert_eq!(format_bytes(-5), "0 bytes");
+        assert_eq!(format_bytes(1023), "1023 bytes");
+        assert_eq!(format_bytes(1536), "1.5 KB");
+        assert_eq!(format_bytes(50 * 1024 * 1024), "50 MB");
+        assert_eq!(format_bytes(i64::MAX), "8388608 TB");
+        assert_eq!(format_time_left(0.2), "1 sec left");
+        assert_eq!(format_time_left(59.0), "59 sec left");
+        assert_eq!(format_time_left(61.0), "2 min left");
+        assert_eq!(format_time_left(3600.0 + 125.0), "1 hr 2 min left");
+    }
+
+    #[test]
+    fn download_progress_shows_what_is_known() {
+        let mb = 1024 * 1024;
+        let p = download_progress(5 * mb, 20 * mb, mb as f64, false);
+        assert_eq!((p["text"].as_str(), p["percent"].as_i64()), (Some("5.0 MB of 20 MB, 15 sec left"), Some(25)));
+        let p = download_progress(5 * mb, 0, 2.0 * mb as f64, false); // the server gave no size
+        assert_eq!((p["text"].as_str(), p["percent"].as_i64()), (Some("5.0 MB, 2.0 MB/s"), None));
+        let p = download_progress(30 * mb, 20 * mb, 0.0, true);
+        assert_eq!((p["text"].as_str(), p["percent"].as_i64(), p["paused"].as_bool()), (Some("Paused, 30 MB of 20 MB"), Some(100), Some(true)));
+    }
+
+    #[test]
+    fn old_welcome_tabs_reopen_at_the_new_welcome_page() {
+        assert_eq!(restored_url("riffle:welcome"), Some(WELCOME_URL));
+        assert_eq!(restored_url(WELCOME_URL), Some(WELCOME_URL));
+        assert_eq!(restored_url("https://a.test/"), Some("https://a.test/"));
+        assert_eq!(restored_url("file:///c:/x"), None);
+        assert_eq!(restored_url("riffle:settings"), None);
+    }
+
+    #[test]
+    fn frequent_sites_rank_by_visits_one_per_host() {
+        let h = |url: &str, title: &str, time: u64| json!({"url": url, "title": title, "time": time});
+        let history = [
+            h("https://old.test/", "Old", 1), h("https://old.test/", "Old", 2), h("https://old.test/", "Old", 3),
+            h("https://a.test/x", "A page", 10), h("https://a.test/", "A home", 11), h("https://a.test/y?q=1", "Y", 12),
+            h("https://b.test/z", "Zed", 13), h("https://b.test/w", "W", 14),
+            h("https://c.test/", "C", 15), h("https://hidden.test/", "H", 16), h("https://hidden.test/", "H", 17), h("https://hidden.test/", "H", 18),
+            h("file:///c:/x", "File", 19), h("meridian:welcome", "Welcome", 20), h("javascript:alert(1)", "x", 21),
+        ];
+        let sites = frequent_sites(&history, &[json!("hidden.test")], 5, 8);
+        assert_eq!(sites, json!([
+            {"host": "a.test", "url": "https://a.test/", "title": "A home"},
+            {"host": "b.test", "url": "https://b.test/", "title": "b.test"},
+            {"host": "c.test", "url": "https://c.test/", "title": "C"},
+        ]).as_array().unwrap().clone());
+        assert_eq!(frequent_sites(&history, &[], 5, 1)[0]["host"], "hidden.test"); // most visits wins, capped at max
     }
 
     #[test]

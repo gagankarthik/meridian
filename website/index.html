@@ -3,119 +3,184 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Riffle: a small, lightweight ad-blocking browser for Windows</title>
-<meta name="description" content="Riffle is a free, open-source Windows browser with built-in ad blocking, tab sleeping and no accounts. A download of a few megabytes.">
-<link rel="canonical" href="https://gagankarthik.github.io/riffle-browser/">
+<title>Meridian: a small, lightweight ad-blocking browser for Windows</title>
+<meta name="description" content="Meridian is a free, open-source Windows browser with built-in ad blocking, tab sleeping and no accounts. A download of a few megabytes.">
+<link rel="canonical" href="https://gagankarthik.github.io/meridian/">
 <link rel="icon" href="logo.svg" type="image/svg+xml">
 <meta property="og:type" content="website">
-<meta property="og:title" content="Riffle: a small, lightweight ad-blocking browser for Windows">
+<meta property="og:title" content="Meridian: a small, lightweight ad-blocking browser for Windows">
 <meta property="og:description" content="Free and open source. Built-in ad blocking, tab sleeping and no accounts.">
-<meta property="og:url" content="https://gagankarthik.github.io/riffle-browser/">
-<meta property="og:site_name" content="Riffle">
-<meta property="og:image" content="https://gagankarthik.github.io/riffle-browser/shots/og.jpg">
+<meta property="og:url" content="https://gagankarthik.github.io/meridian/">
+<meta property="og:site_name" content="Meridian">
+<meta property="og:image" content="https://gagankarthik.github.io/meridian/shots/og.jpg">
 <meta property="og:image:width" content="1200">
 <meta property="og:image:height" content="630">
-<meta property="og:image:alt" content="Riffle browser showing an example news page with its ads">
+<meta property="og:image:alt" content="Meridian browser showing an example news page with its ads">
 <meta name="twitter:card" content="summary_large_image">
-<meta name="theme-color" content="#0b6e8f">
+<meta name="theme-color" content="#1868DB">
 <meta name="robots" content="index, follow">
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Riffle", "description": "A free, open-source Windows browser with built-in ad blocking, tab sleeping and no accounts.", "url": "https://gagankarthik.github.io/riffle-browser/", "applicationCategory": "BrowserApplication", "operatingSystem": "Windows", "image": "https://gagankarthik.github.io/riffle-browser/shots/og.jpg", "screenshot": "https://gagankarthik.github.io/riffle-browser/shots/clean.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "downloadUrl": "https://github.com/gagankarthik/riffle-browser/releases/latest/download/RiffleSetup.exe", "codeRepository": "https://github.com/gagankarthik/riffle-browser"}
+{"@context": "https://schema.org", "@type": "SoftwareApplication", "name": "Meridian", "description": "A free, open-source Windows browser with built-in ad blocking, tab sleeping and no accounts.", "url": "https://gagankarthik.github.io/meridian/", "applicationCategory": "BrowserApplication", "operatingSystem": "Windows", "image": "https://gagankarthik.github.io/meridian/shots/og.jpg", "screenshot": "https://gagankarthik.github.io/meridian/shots/clean.webp", "offers": {"@type": "Offer", "price": "0", "priceCurrency": "USD"}, "license": "https://opensource.org/licenses/MIT", "downloadUrl": "https://github.com/gagankarthik/meridian/releases/latest/download/MeridianSetup.exe", "codeRepository": "https://github.com/gagankarthik/meridian"}
 </script>
 <script type="application/ld+json">
-{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Riffle free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It's free and open source under the MIT license, and you can read every line on GitHub."}}, {"@type": "Question", "name": "Will my sites work?", "acceptedAnswer": {"@type": "Answer", "text": "Riffle uses the WebView2 engine built into Windows, the same one behind Microsoft Edge, so sites render as they do there. If ad blocking breaks a site, turn it off for that site from the shield."}}, {"@type": "Question", "name": "Why does Windows warn me about the installer?", "acceptedAnswer": {"@type": "Answer", "text": "The installer isn't code-signed yet, so Windows treats it as a new app. Choose More info, then Run anyway. Each release lists a checksum so you can confirm the file."}}, {"@type": "Question", "name": "Does Riffle collect my data?", "acceptedAnswer": {"@type": "Answer", "text": "Riffle adds no accounts, sync or telemetry. It does contact GitHub each time it opens for updates, and downloads filter lists every few days. Address bar search suggestions go to your search engine, and you can turn those off too."}}, {"@type": "Question", "name": "How do I remove it?", "acceptedAnswer": {"@type": "Answer", "text": "Use Windows Settings, Apps. It asks whether to delete your bookmarks, history and logins too, and never touches files you downloaded."}}, {"@type": "Question", "name": "Does it run on Mac or Linux?", "acceptedAnswer": {"@type": "Answer", "text": "No. Riffle runs only on Windows."}}]}
+{"@context": "https://schema.org", "@type": "FAQPage", "mainEntity": [{"@type": "Question", "name": "Is Meridian free?", "acceptedAnswer": {"@type": "Answer", "text": "Yes. It's free and open source under the MIT license, and you can read every line on GitHub."}}, {"@type": "Question", "name": "Will my sites work?", "acceptedAnswer": {"@type": "Answer", "text": "Meridian uses the WebView2 engine built into Windows, the same one behind Microsoft Edge, so sites render as they do there. If ad blocking breaks a site, turn it off for that site from the shield."}}, {"@type": "Question", "name": "Why does Windows warn me about the installer?", "acceptedAnswer": {"@type": "Answer", "text": "The installer isn't code-signed yet, so Windows treats it as a new app. Choose More info, then Run anyway. Each release lists a checksum so you can confirm the file."}}, {"@type": "Question", "name": "Does Meridian collect my data?", "acceptedAnswer": {"@type": "Answer", "text": "Meridian adds no accounts, sync or telemetry. It does contact GitHub each time it opens for updates, and downloads filter lists every few days. Address bar search suggestions go to your search engine, and you can turn those off too."}}, {"@type": "Question", "name": "How do I remove it?", "acceptedAnswer": {"@type": "Answer", "text": "Use Windows Settings, Apps. It asks whether to delete your bookmarks, history and logins too, and never touches files you downloaded."}}, {"@type": "Question", "name": "Does it run on Mac or Linux?", "acceptedAnswer": {"@type": "Answer", "text": "No. Meridian runs only on Windows."}}]}
 </script>
+<link rel="preload" href="fonts/figtree-latin-400-normal.woff2" as="font" type="font/woff2" crossorigin>
 <link rel="preload" href="fonts/figtree-latin-600-normal.woff2" as="font" type="font/woff2" crossorigin>
+<script>if ('IntersectionObserver' in window && matchMedia('(prefers-reduced-motion: no-preference)').matches) document.documentElement.classList.add('reveal');</script>
+<link rel="stylesheet" href="tokens.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<svg width="0" height="0" style="position:absolute" aria-hidden="true">
-  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 11l5 5 5-5M5 20h14"/></symbol>
+<svg class="sprite" aria-hidden="true">
+  <symbol id="i-download" viewBox="0 0 16 16"><path d="M8 2.5v8M4.5 7 8 10.5 11.5 7M3 13.5h10"/></symbol>
+  <symbol id="i-chevron" viewBox="0 0 16 16"><path d="m4 6 4 4 4-4"/></symbol>
+  <symbol id="i-chevrons" viewBox="0 0 16 16"><path d="M6 4.5 2.5 8 6 11.5M10 4.5 13.5 8 10 11.5"/></symbol>
+  <symbol id="i-check-circle" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="m5.5 8 1.75 1.75L10.5 6.5"/></symbol>
+  <symbol id="i-lock" viewBox="0 0 16 16"><rect x="2.5" y="7.5" width="11" height="6" rx="1.5"/><path d="M5 7.5V5a3 3 0 0 1 6 0v2.5"/></symbol>
+  <symbol id="i-book" viewBox="0 0 16 16"><path d="M8 4.5C6.5 3.5 4.5 3 2 3v9.5c2.5 0 4.5.5 6 1.5 1.5-1 3.5-1.5 6-1.5V3c-2.5 0-4.5.5-6 1.5zM8 4.5V14"/></symbol>
+  <symbol id="i-private" viewBox="0 0 16 16"><path d="M2 7h12M4 7l1.2-4h5.6L12 7M7 11h2"/><circle cx="5" cy="11" r="2"/><circle cx="11" cy="11" r="2"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 16 16"><circle cx="8" cy="8" r="6"/><path d="M8 4.5V8l2.5 1.5"/></symbol>
+  <symbol id="i-shield" viewBox="0 0 16 16"><path d="M8 2 3 4v3.5c0 3 2 5.5 5 6.5 3-1 5-3.5 5-6.5V4z"/></symbol>
+  <symbol id="i-shield-alert" viewBox="0 0 16 16"><path d="M8 2 3 4v3.5c0 3 2 5.5 5 6.5 3-1 5-3.5 5-6.5V4zM8 5.5v3M8 11h.01"/></symbol>
+  <symbol id="i-shield-check" viewBox="0 0 16 16"><path d="M8 2 3 4v3.5c0 3 2 5.5 5 6.5 3-1 5-3.5 5-6.5V4zM5.75 8l1.5 1.5 3-3"/></symbol>
+  <symbol id="i-tabs" viewBox="0 0 16 16"><path d="M2 6.5h12V12a1.5 1.5 0 0 1-1.5 1.5h-9A1.5 1.5 0 0 1 2 12zM2 6.5V4a1.5 1.5 0 0 1 1.5-1.5H7l1.5 4"/></symbol>
+  <symbol id="i-code" viewBox="0 0 16 16"><path d="M5.5 4.5 2 8l3.5 3.5M10.5 4.5 14 8l-3.5 3.5"/></symbol>
   <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .5a12 12 0 0 0-3.800 23.400c.6.1.8-.3.8-.6v-2.100c-3.300.7-4-1.400-4-1.400-.6-1.400-1.400-1.800-1.400-1.800-1.100-.7.1-.7.1-.7 1.200.1 1.800 1.200 1.800 1.200 1.100 1.800 2.800 1.300 3.500 1 .1-.8.4-1.300.8-1.600-2.700-.3-5.500-1.300-5.500-5.900 0-1.300.5-2.400 1.200-3.200-.1-.3-.5-1.500.1-3.200 0 0 1-.3 3.300 1.200a11.500 11.500 0 0 1 6 0c2.300-1.500 3.300-1.200 3.300-1.200.7 1.700.2 2.900.1 3.200.8.8 1.200 1.900 1.200 3.200 0 4.600-2.800 5.600-5.500 5.900.4.400.8 1.100.8 2.200v3.300c0 .3.2.7.8.6A12 12 0 0 0 12 .5z"/></symbol>
 </svg>
 <a class="skip" href="#main">Skip to content</a>
 <header class="top">
-  <a class="brand" href="#main"><img src="logo.svg" alt="" width="28" height="28">Riffle</a>
+  <a class="brand" href="#main"><img src="logo.svg" alt="" width="31" height="40">Meridian</a>
   <nav aria-label="Main">
+    <a href="#features">Features</a>
     <a href="#memory">Memory</a>
     <a href="#privacy">Privacy</a>
-    <a href="#customise">Customise</a>
     <a href="#faq">Questions</a>
-    <a class="icon-link" href="https://github.com/gagankarthik/riffle-browser" aria-label="Riffle on GitHub"><svg class="i gh" aria-hidden="true"><use href="#i-github"></use></svg></a>
+    <a href="https://github.com/gagankarthik/meridian"><svg class="i gh" aria-hidden="true"><use href="#i-github"></use></svg>GitHub</a>
   </nav>
-  <a class="button small" href="https://github.com/gagankarthik/riffle-browser/releases/latest/download/RiffleSetup.exe">Download</a>
+  <a class="button small" href="https://github.com/gagankarthik/meridian/releases/latest/download/MeridianSetup.exe">Download</a>
 </header>
 
 <main id="main">
   <section class="hero">
+    <p class="eyebrow">Free and open source · Windows</p>
     <h1>The browser that stops ads before they load</h1>
-    <p class="lead">Riffle is a free browser for Windows. Ad blocking is built in rather than added as an extension, and you don't need an account.</p>
-    <a class="button" href="https://github.com/gagankarthik/riffle-browser/releases/latest/download/RiffleSetup.exe"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg>Download for Windows</a>
+    <p class="lead">Meridian is a free browser for Windows. Ad blocking is built in rather than added as an extension, and you don't need an account.</p>
+    <div class="actions">
+      <a class="button" href="https://github.com/gagankarthik/meridian/releases/latest/download/MeridianSetup.exe"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg>Download for Windows</a>
+      <a class="button secondary" href="https://github.com/gagankarthik/meridian"><svg class="i gh" aria-hidden="true"><use href="#i-github"></use></svg>View on GitHub</a>
+    </div>
     <p class="note" data-release>Free and open source. No administrator rights needed.</p>
-    <figure class="compare" id="compare">
-      <img src="shots/clean.webp" width="1600" height="840" alt="Riffle showing an example news article with no ads.">
-      <img class="with-ads" src="shots/ads.webp" width="1600" height="840" alt="The same article as it looks with banner, sidebar and pop-up style ads." >
-      <span class="side-label">With ads</span>
-      <span class="side-label right">With Riffle</span>
-      <div class="handle" aria-hidden="true"><span><svg class="i" viewBox="0 0 24 24"><path d="m9 7-5 5 5 5M15 7l5 5-5 5"/></svg></span></div>
-      <input id="compare-range" type="range" min="0" max="100" value="50" aria-label="Compare the page with ads and with Riffle">
-    </figure>
-    <p class="note">Drag to compare. Real Riffle windows, showing an example page we wrote.</p>
+    <ul class="proof">
+      <li><span class="tile small blue"><svg class="i" aria-hidden="true"><use href="#i-shield-check"></use></svg></span>Ads and trackers blocked</li>
+      <li><span class="tile small saffron"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg></span>About 3.6 MB installer</li>
+      <li><span class="tile small lime"><svg class="i" aria-hidden="true"><use href="#i-lock"></use></svg></span>No account</li>
+    </ul>
+    <div class="stage">
+      <span class="shape sun" aria-hidden="true"></span>
+      <span class="shape plum" aria-hidden="true"></span>
+      <span class="shape leaf" aria-hidden="true"></span>
+      <figure class="compare" id="compare">
+        <img src="shots/clean.webp" width="1600" height="840" fetchpriority="high" alt="Meridian showing an example news article with no ads.">
+        <img class="with-ads" src="shots/ads.webp" width="1600" height="840" alt="The same article as it looks with banner, sidebar and pop-up style ads.">
+        <span class="side-label">With ads</span>
+        <span class="side-label right">With Meridian</span>
+        <div class="handle" aria-hidden="true"><span><svg class="i"><use href="#i-chevrons"></use></svg></span></div>
+        <input id="compare-range" type="range" min="0" max="100" value="50" autocomplete="off" aria-label="Compare the page with ads and with Meridian" aria-valuetext="Half with ads, half with Meridian">
+      </figure>
+    </div>
+    <p class="note">Drag the line, or use the arrow keys, to compare. These are real Meridian windows showing an example page we wrote.</p>
+  </section>
+
+  <section class="features" id="features">
+    <div class="section-head" data-reveal>
+      <h2>Everything you need is built in</h2>
+      <p>Meridian uses the WebView2 engine built into Windows, so sites render as they do in Microsoft Edge. The rest is Meridian's own, written in Rust.</p>
+    </div>
+    <ul class="cards">
+      <li data-reveal><article class="card"><span class="tile blue"><svg class="i" aria-hidden="true"><use href="#i-shield-check"></use></svg></span><h3>Ad and tracker blocking</h3><p>Brave's open-source engine with EasyList, EasyPrivacy and uBlock's lists, on from the start. It skips YouTube video ads too.</p></article></li>
+      <li data-reveal><article class="card"><span class="tile purple"><svg class="i" aria-hidden="true"><use href="#i-shield-alert"></use></svg></span><h3>No fake redirects</h3><p>Pop-ups need a click on a real link, invisible links laid over a page are removed, and jumps to unrelated sites are stopped.</p></article></li>
+      <li data-reveal><article class="card"><span class="tile saffron"><svg class="i" aria-hidden="true"><use href="#i-clock"></use></svg></span><h3>Tab sleeping</h3><p>Only your 3 most recent tabs stay in memory. Tabs idle for 5 minutes are released, and tabs playing audio stay awake.</p></article></li>
+      <li data-reveal><article class="card"><span class="tile lime"><svg class="i" aria-hidden="true"><use href="#i-tabs"></use></svg></span><h3>Side tabs and groups</h3><p>Show tabs in a side list, and group them with a name and colour. Groups collapse with a click.</p></article></li>
+      <li data-reveal><article class="card"><span class="tile purple"><svg class="i" aria-hidden="true"><use href="#i-book"></use></svg></span><h3>Reader mode</h3><p>A book icon appears on pages that look like articles and shows just the text.</p></article></li>
+      <li data-reveal><article class="card"><span class="tile blue"><svg class="i" aria-hidden="true"><use href="#i-private"></use></svg></span><h3>Private windows</h3><p>They keep no history, and their session is erased when the last one closes.</p></article></li>
+      <li data-reveal><article class="card"><span class="tile lime"><svg class="i" aria-hidden="true"><use href="#i-check-circle"></use></svg></span><h3>Verified updates</h3><p>New versions install automatically after their SHA-256 hash is checked. You can turn this off in Settings.</p></article></li>
+      <li data-reveal><article class="card"><span class="tile saffron"><svg class="i" aria-hidden="true"><use href="#i-code"></use></svg></span><h3>Agent mode, when you allow it</h3><p>Opt in to let Playwright and other Chrome DevTools Protocol tools control your tabs, never Meridian's own toolbar.</p></article></li>
+    </ul>
   </section>
 
   <section class="feature" id="memory">
-    <div>
+    <div data-reveal>
       <h2>Tabs give back their memory</h2>
       <p>Only your recent tabs stay loaded. The rest sleep and reload when you pick them, and tabs playing audio stay awake. The task manager shows exactly what each one is using.</p>
     </div>
-    <img src="shots/tasks.webp" width="1060" height="556" loading="lazy" alt="Riffle's task manager listing tabs and processes with the memory each one uses.">
+    <div class="media purple" data-reveal><img src="shots/tasks.webp" width="1060" height="556" loading="lazy" decoding="async" alt="Meridian's task manager listing tabs and processes with the memory each one uses."></div>
   </section>
 
   <section class="feature flip" id="customise">
-    <div>
+    <div data-reveal>
       <h2>Tabs and tools arranged your way</h2>
       <p>Keep tabs on top or in a side list, sort them into named, coloured groups, and choose which icons show beside the address bar.</p>
     </div>
-    <img src="shots/toolbar.webp" width="1060" height="556" loading="lazy" alt="Riffle's toolbar settings, with a choice for each icon beside the address bar.">
+    <div class="media lime" data-reveal><img src="shots/toolbar.webp" width="1060" height="556" loading="lazy" decoding="async" alt="Meridian's toolbar settings, with a choice for each icon beside the address bar."></div>
   </section>
 
   <section class="facts" id="privacy">
-    <h2>Private by default, and open to check</h2>
+    <h2 data-reveal>Private by default, and open to check</h2>
     <div class="fact-list">
-      <div><h3>No account, no telemetry</h3><p>Bookmarks and history stay on your PC. Riffle contacts GitHub for updates and downloads public filter lists. Search suggestions go to your search engine, and you can turn them off.</p></div>
-      <div><h3>Blocking that isn't an extension</h3><p>Riffle runs Brave's open-source engine with public filter lists, so browser extension limits don't apply to it.</p></div>
-      <div><h3>Updates you can verify</h3><p>Riffle checks for updates each time it opens and confirms every download against its published checksum.</p></div>
+      <div data-reveal><span class="tile blue"><svg class="i" aria-hidden="true"><use href="#i-lock"></use></svg></span><h3>No account, no telemetry</h3><p>Bookmarks and history stay on your PC. Meridian contacts GitHub for updates and downloads public filter lists. Search suggestions go to your search engine, and you can turn them off.</p></div>
+      <div data-reveal><span class="tile purple"><svg class="i" aria-hidden="true"><use href="#i-shield"></use></svg></span><h3>Blocking that isn't an extension</h3><p>Meridian runs Brave's open-source engine with public filter lists, so browser extension limits don't apply to it.</p></div>
+      <div data-reveal><span class="tile saffron"><svg class="i" aria-hidden="true"><use href="#i-check-circle"></use></svg></span><h3>Updates you can verify</h3><p>Meridian checks for updates each time it opens and confirms every download against its published checksum.</p></div>
     </div>
   </section>
 
   <section class="faq" id="faq">
-    <h2>Questions</h2>
-    <div class="faq-list">
-      <details><summary>Is Riffle free?</summary><p>Yes. It's free and open source under the MIT license, and you can read every line on GitHub.</p></details>
-      <details><summary>Will my sites work?</summary><p>Riffle uses the WebView2 engine built into Windows, the same one behind Microsoft Edge, so sites render as they do there. If ad blocking breaks a site, turn it off for that site from the shield.</p></details>
-      <details><summary>Why does Windows warn me about the installer?</summary><p>The installer isn't code-signed yet, so Windows treats it as a new app. Choose More info, then Run anyway. Each release lists a checksum so you can confirm the file.</p></details>
-      <details><summary>Does Riffle collect my data?</summary><p>Riffle adds no accounts, sync or telemetry. It does contact GitHub each time it opens for updates, and downloads filter lists every few days. Address bar search suggestions go to your search engine, and you can turn those off too.</p></details>
-      <details><summary>How do I remove it?</summary><p>Use Windows Settings, Apps. It asks whether to delete your bookmarks, history and logins too, and never touches files you downloaded.</p></details>
-      <details><summary>Does it run on Mac or Linux?</summary><p>No. Riffle runs only on Windows.</p></details>
+    <h2 data-reveal>Questions</h2>
+    <div class="faq-list" data-reveal>
+      <details><summary>Is Meridian free?<svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><p>Yes. It's free and open source under the MIT license, and you can read every line on GitHub.</p></details>
+      <details><summary>Will my sites work?<svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><p>Meridian uses the WebView2 engine built into Windows, the same one behind Microsoft Edge, so sites render as they do there. If ad blocking breaks a site, turn it off for that site from the shield.</p></details>
+      <details><summary>Why does Windows warn me about the installer?<svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><p>The installer isn't code-signed yet, so Windows treats it as a new app. Choose More info, then Run anyway. Each release lists a checksum so you can confirm the file.</p></details>
+      <details><summary>Does Meridian collect my data?<svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><p>Meridian adds no accounts, sync or telemetry. It does contact GitHub each time it opens for updates, and downloads filter lists every few days. Address bar search suggestions go to your search engine, and you can turn those off too.</p></details>
+      <details><summary>How do I remove it?<svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><p>Use Windows Settings, Apps. It asks whether to delete your bookmarks, history and logins too, and never touches files you downloaded.</p></details>
+      <details><summary>Does it run on Mac or Linux?<svg class="i" aria-hidden="true"><use href="#i-chevron"></use></svg></summary><p>No. Meridian runs only on Windows.</p></details>
     </div>
   </section>
 
   <section class="close" id="download">
-    <h2>Get Riffle for Windows</h2>
-    <a class="button" href="https://github.com/gagankarthik/riffle-browser/releases/latest/download/RiffleSetup.exe"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg>Download for Windows</a>
-    <p class="note" data-release>Free and open source. No administrator rights needed.</p>
-    <p class="note">The installer isn't code-signed yet. If Windows warns you, choose More info, then Run anyway.</p>
+    <div class="band" data-theme="dark" data-reveal>
+      <span class="shape sun" aria-hidden="true"></span>
+      <span class="shape plum" aria-hidden="true"></span>
+      <h2>Get Meridian for Windows</h2>
+      <a class="button" href="https://github.com/gagankarthik/meridian/releases/latest/download/MeridianSetup.exe"><svg class="i" aria-hidden="true"><use href="#i-download"></use></svg>Download for Windows</a>
+      <p class="note" data-release>Free and open source. No administrator rights needed.</p>
+      <p class="note">The installer isn't code-signed yet. If Windows warns you, choose More info, then Run anyway.</p>
+    </div>
   </section>
 </main>
 
 <footer>
-  <a class="brand" href="#main"><img src="logo.svg" alt="" width="24" height="24">Riffle</a>
-  <ul>
-    <li><a href="https://github.com/gagankarthik/riffle-browser">GitHub</a></li>
-    <li><a href="https://github.com/gagankarthik/riffle-browser/releases">Release notes</a></li>
-    <li><a href="https://github.com/gagankarthik/riffle-browser#for-ai-agents">For AI agents</a></li>
-    <li><a href="https://github.com/gagankarthik/riffle-browser/blob/main/LICENSE">MIT license</a></li>
-  </ul>
+  <div class="footer-brand">
+    <p class="brand">Meridian</p>
+    <p>A free, open-source Windows browser with built-in ad blocking, tab sleeping and no accounts.</p>
+  </div>
+  <nav aria-label="Footer">
+    <div>
+      <p class="footer-title">Get Meridian</p>
+      <ul>
+        <li><a href="https://github.com/gagankarthik/meridian/releases/latest/download/MeridianSetup.exe">Download</a></li>
+        <li><a href="https://github.com/gagankarthik/meridian/releases">Release notes</a></li>
+        <li><a href="#faq">Questions</a></li>
+      </ul>
+    </div>
+    <div>
+      <p class="footer-title">Project</p>
+      <ul>
+        <li><a href="https://github.com/gagankarthik/meridian">GitHub</a></li>
+        <li><a href="https://github.com/gagankarthik/meridian#for-ai-agents">For AI agents</a></li>
+        <li><a href="https://github.com/gagankarthik/meridian/blob/main/LICENSE">MIT license</a></li>
+      </ul>
+    </div>
+  </nav>
 </footer>
 <script src="script.js"></script>
 </body>

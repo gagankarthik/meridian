@@ -2,57 +2,82 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle tab group</title>
+<title>Meridian tab group</title>
 <style>
-:root { --bar: #fff; --ink: #14212b; --muted: #46555f; --hover: #d7e6ec; --edge: #6d8791; --field: #eef3f5; color-scheme: light; }
-:root.dark { --bar: #262b2f; --ink: #edf1f4; --muted: #c3ccd2; --hover: #3a4a52; --edge: #8b949a; --field: #1a1e21; color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
-body { display: grid; gap: 12px; align-content: start; padding: 12px; }
-input { width: 100%; height: 32px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 8px; background: var(--field); color: inherit; font: inherit; user-select: text; }
+/* GROUP_DIALOG in main.rs is 288×192: 16 + 40 field + 12 + 24 swatches + 12 + 32 buttons + 8 + 32 save button + 16 (40 less in a private window, which hides the save button). No room for a visible label, so the field is named by aria-label. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
+body { display: grid; gap: var(--ds-space-150); align-content: start; padding: var(--ds-space-200); }
+input { width: 100%; height: var(--ds-size-control-field); padding: 0 var(--ds-space-150); border: var(--ds-border-width) solid var(--ds-color-border-input); border-radius: var(--ds-radius-medium); background: var(--ds-color-background-input); user-select: text; }
+input:hover { background: var(--ds-color-background-input-hovered); }
+input:focus-visible { outline-offset: -1px; }
+input::placeholder { color: var(--ds-color-text-subtlest); }
 #colours { display: flex; justify-content: space-between; }
-#colours button { width: 24px; height: 24px; padding: 0; border: 0; border-radius: 50%; }
-#colours button[aria-pressed=true] { outline: 2px solid var(--ink); outline-offset: 2px; }
-.actions { display: flex; gap: 8px; }
-.actions button { flex: 1; height: 32px; padding: 0 8px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; font: inherit; }
-.actions button:hover { background: var(--hover); }
-:focus-visible { outline: 2px solid var(--ink); outline-offset: 2px; }
-input:focus-visible { outline-offset: -2px; }
+/* Swatch fills are GROUP_COLORS data; all are dark enough for a white check (>= 4.5:1). */
+#colours button { display: grid; place-items: center; width: 24px; height: 24px; padding: 0; border: 0; border-radius: var(--ds-radius-full); color: white; transition: transform var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+#colours button:hover { transform: scale(1.1); }
+#colours button svg { visibility: hidden; stroke-width: 2; }
+#colours button[aria-checked=true] svg { visibility: visible; }
+#colours button[aria-checked=true] { outline: var(--ds-border-width-selected) solid var(--ds-color-border-selected); outline-offset: 2px; }
+#colours button:focus-visible { outline-color: var(--ds-color-border-focused); }
+.actions { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-space-100); }
+#stash { grid-column: 1 / -1; }
+.actions button { height: var(--ds-size-control-default); padding: 0 var(--ds-space-100); border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral); font-weight: var(--ds-font-weight-medium); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+.actions button:hover { background: var(--ds-color-background-neutral-hovered); }
+.actions button:active { background: var(--ds-color-background-neutral-pressed); }
+#close { color: var(--ds-color-text-danger); }
 </style>
-<input id="name" aria-label="Group name" placeholder="Name this group" maxlength="40" spellcheck="false">
-<div id="colours" role="group" aria-label="Group colour"></div>
-<div class="actions"><button id="ungroup">Ungroup</button><button id="close">Close group</button></div>
+<!--ICONS-->
+<input id="name" aria-label="Group name" placeholder="Name this group" maxlength="40" spellcheck="false" autocomplete="off">
+<div id="colours" role="radiogroup" aria-label="Group colour"></div>
+<div class="actions"><button id="ungroup" type="button">Ungroup</button><button id="close" type="button">Close group</button><button id="stash" type="button" title="Reopen it from Saved groups on the Bookmarks page">Save and close group</button></div>
 <script>
 const $ = id => document.getElementById(id);
 const send = (cmd, extra) => window.ipc.postMessage(JSON.stringify({cmd, ...extra}));
 let colour = '';
 const save = () => send('group_save', {name: $('name').value, color: colour});
+function pick(b, focus) {
+  colour = b.dataset.value;
+  for (const other of $('colours').children) {
+    other.setAttribute('aria-checked', other === b);
+    other.tabIndex = other === b ? 0 : -1; // one tab stop for the group; arrows move inside it
+  }
+  if (focus) b.focus();
+}
 function render(state) {
   document.documentElement.classList.toggle('dark', state.theme === 'dark' || state.private || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
   colour = state.color;
+  $('stash').hidden = state.private;
   $('name').value = state.name;
   $('colours').replaceChildren(...state.colors.map(([value, label]) => {
     const b = document.createElement('button');
+    b.type = 'button';
+    b.setAttribute('role', 'radio');
+    b.dataset.value = value;
     b.style.background = value;
     b.title = label;
     b.setAttribute('aria-label', label);
-    b.setAttribute('aria-pressed', value === colour);
-    b.onclick = () => {
-      colour = value;
-      for (const other of $('colours').children) other.setAttribute('aria-pressed', other === b);
-      save();
-    };
+    b.innerHTML = '<svg class="i small" aria-hidden="true"><use href="#i-check"></use></svg>';
+    b.onclick = () => { pick(b); save(); };
     return b;
   }));
+  const chosen = [...$('colours').children].find(b => b.dataset.value === colour) || $('colours').firstChild;
+  if (chosen) pick(chosen);
   $('name').focus();
   $('name').select();
 }
+$('colours').onkeydown = e => {
+  const all = [...$('colours').children], at = all.indexOf(document.activeElement);
+  const to = {ArrowRight: at + 1, ArrowDown: at + 1, ArrowLeft: at - 1, ArrowUp: at - 1, Home: 0, End: all.length - 1}[e.key];
+  if (to === undefined || at < 0) return;
+  e.preventDefault();
+  pick(all[(to + all.length) % all.length], true);
+  save();
+};
 $('name').oninput = save;
-$('name').onkeydown = e => { if (e.key === 'Enter') send('group_dialog_close'); };
+$('name').onkeydown = e => { if (e.key === 'Enter') send('group_dialog_close'); }; // typing already saved
 $('ungroup').onclick = () => send('group_ungroup');
 $('close').onclick = () => send('group_close');
+$('stash').onclick = () => send('group_stash');
 addEventListener('keydown', e => { if (e.key === 'Escape') send('group_dialog_close'); });
 addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) send('group_dialog_close'); }, 100));
 send('group_ready');

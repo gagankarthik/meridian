@@ -8,12 +8,12 @@ BEGIN
   BEGIN
     BLOCK "040904B0"
     BEGIN
-      VALUE "FileDescription", "Riffle - lightweight web browser with ad blocking"
-      VALUE "ProductName", "Riffle"
+      VALUE "FileDescription", "Meridian - lightweight web browser with ad blocking"
+      VALUE "ProductName", "Meridian"
       VALUE "FileVersion", "__VERSION__"
       VALUE "ProductVersion", "__VERSION__"
-      VALUE "InternalName", "riffle-browser"
-      VALUE "OriginalFilename", "riffle-browser.exe"
+      VALUE "InternalName", "meridian-browser"
+      VALUE "OriginalFilename", "meridian-browser.exe"
     END
   END
   BLOCK "VarFileInfo"

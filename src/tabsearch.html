@@ -1,66 +1,177 @@
 <!doctype html>
 <html lang="en">
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle tab search</title>
+<meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data: https:">
+<title>Meridian command bar</title>
 <style>
-:root { --bar: #fff; --ink: #14212b; --muted: #46555f; --hover: #d7e6ec; --line: #8a9aa3; --field: #f1f5f7; color-scheme: light; }
-:root.dark { --bar: #262b2f; --ink: #edf1f4; --muted: #c3ccd2; --hover: #3a4a52; --line: #6d7a82; --field: #171b1e; color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; }
+/* Sized by TAB_SEARCH_SIZE in main.rs (560×460, smaller in small windows); the list scrolls inside it. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); }
 body { display: flex; flex-direction: column; }
-input { flex: none; height: 44px; margin: 8px; padding: 0 12px; border: 1px solid var(--line); border-radius: 8px; background: var(--field); color: inherit; font: 14px "Segoe UI", sans-serif; }
-#list { flex: 1; overflow-y: auto; padding: 0 8px 8px; }
-button { display: block; width: 100%; padding: 8px 12px; border: 0; border-radius: 8px; background: none; color: inherit; font: inherit; text-align: left; }
-button.on, button:hover { background: var(--hover); }
-button:focus { outline: none; }
+.field { position: relative; flex: none; margin: var(--ds-space-100) var(--ds-space-100) 0; }
+.field svg { position: absolute; left: var(--ds-space-150); top: 50%; transform: translateY(-50%); color: var(--ds-color-icon-subtle); }
+input { display: block; width: 100%; height: var(--ds-size-control-field); padding: 0 var(--ds-space-150) 0 var(--ds-space-500); border: var(--ds-border-width) solid var(--ds-color-border-input); border-radius: var(--ds-radius-medium); background: var(--ds-color-background-input); }
+input:focus-visible { outline-offset: -1px; }
+input::placeholder { color: var(--ds-color-text-subtlest); }
+input::-webkit-search-cancel-button { display: none; }
+#count { flex: none; margin: 0; padding: var(--ds-space-100) var(--ds-space-200) var(--ds-space-050); font: var(--ds-font-body-small); color: var(--ds-color-text-subtlest); }
+#list { flex: 1; overflow-y: auto; padding: 0 var(--ds-space-100) var(--ds-space-100); }
+.group + .group { margin-top: var(--ds-space-100); }
+.head { padding: var(--ds-space-100) var(--ds-space-150) var(--ds-space-050); font: var(--ds-font-heading-xxsmall); color: var(--ds-color-text-subtle); }
+.row { position: relative; display: flex; align-items: center; gap: var(--ds-space-150); padding: var(--ds-space-100) var(--ds-space-150); border-radius: var(--ds-radius-medium); cursor: default; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+.row:hover { background: var(--ds-color-background-neutral-subtle-hovered); }
+.row:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+/* Highlighted row: selected fill plus a 2px bar, so it doesn't rely on color alone. */
+.row[aria-selected=true] { background: var(--ds-color-background-selected); }
+.row[aria-selected=true]::before { content: ""; position: absolute; left: 0; top: var(--ds-space-100); bottom: var(--ds-space-100); width: var(--ds-border-width-selected); border-radius: var(--ds-radius-full); background: var(--ds-color-border-selected); }
+.row > img, .row > .i { flex: none; width: 16px; height: 16px; color: var(--ds-color-icon-subtle); }
+.text { flex: 1; min-width: 0; }
+.hint { flex: none; font: var(--ds-font-body-small); color: var(--ds-color-text-subtle); visibility: hidden; }
+.row[aria-selected=true] .hint, .row:hover .hint { visibility: visible; }
 .t, .u { display: block; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.t { font-weight: 500; }
-.u { color: var(--muted); font-size: 12px; }
-.asleep .t { font-weight: 400; color: var(--muted); }
-p { margin: 16px 12px; color: var(--muted); }
+.t { font-weight: var(--ds-font-weight-medium); }
+.u { font: var(--ds-font-body-small); color: var(--ds-color-text-subtle); }
+.asleep .t { font-weight: var(--ds-font-weight-regular); color: var(--ds-color-text-subtle); }
+.empty { padding: var(--ds-space-300) var(--ds-space-200); text-align: center; }
+.empty strong { display: block; margin-bottom: var(--ds-space-050); font: var(--ds-font-heading-xsmall); overflow-wrap: anywhere; }
+.empty span { color: var(--ds-color-text-subtle); }
 </style>
-<input id="q" aria-label="Search open tabs" placeholder="Search open tabs" spellcheck="false" autocomplete="off">
-<div id="list" role="listbox" aria-label="Open tabs"></div>
+<!--ICONS-->
+<div class="field" role="search">
+  <svg class="i" aria-hidden="true"><use href="#i-search"></use></svg>
+  <input id="q" type="search" role="combobox" aria-label="Search tabs, bookmarks, history and actions" aria-controls="list" aria-expanded="true" aria-autocomplete="list" placeholder="Search tabs, bookmarks, history and actions" spellcheck="false" autocomplete="off">
+</div>
+<p id="count" aria-live="polite"></p>
+<div id="list" role="listbox" aria-label="Results"></div>
 <script>
 const send = (cmd, extra) => window.ipc.postMessage(JSON.stringify({cmd, ...extra}));
-const q = document.getElementById('q'), list = document.getElementById('list');
-let tabs = [], at = 0;
+const q = document.getElementById('q'), list = document.getElementById('list'), count = document.getElementById('count');
+let data = {tabs: [], bookmarks: [], history: [], actions: []}, found = [], at = 0;
+const SUGGESTED = ['new_tab', 'reopen_tab', 'bookmarks', 'history', 'settings']; // shown while the field is empty
+const host = url => { try { return new URL(url).hostname.replace(/^www\./, ''); } catch { return ''; } };
+// RANK-START (tested by node from the scratchpad)
+// 0 = some field starts with the text, 1 = a word in it does, 2 = it appears anywhere, -1 = no match.
+function score(needle, fields) {
+  let best = -1;
+  for (const field of fields) {
+    const text = (field || '').toLowerCase(), i = text.indexOf(needle);
+    if (i < 0) continue;
+    const s = i === 0 ? 0 : /[^\p{L}\p{N}]/u.test(text[i - 1]) ? 1 : 2;
+    if (best < 0 || s < best) best = s;
+  }
+  return best;
+}
+// Best matches first; equal ones keep their order (history arrives newest first).
+function rank(items, needle, fields, cap) {
+  return items.map((item, i) => ({item, i, s: score(needle, fields(item))})).filter(x => x.s >= 0).sort((a, b) => a.s - b.s || a.i - b.i).slice(0, cap).map(x => x.item);
+}
+// RANK-END
+const page = x => [x.title, host(x.url), x.url];
+function sections(needle) {
+  if (!needle) return [['Open tabs', 'tab', data.tabs], ['Suggested actions', 'action', SUGGESTED.map(a => data.actions.find(m => m.action === a)).filter(Boolean)]];
+  return [
+    ['Open tabs', 'tab', rank(data.tabs, needle, page, Infinity)],
+    ['Bookmarks', 'mark', rank(data.bookmarks, needle, page, 5)],
+    ['History', 'history', rank(data.history, needle, page, 5)],
+    ['Actions', 'action', rank(data.actions, needle, m => [m.label], 6)],
+  ];
+}
+function run(r, newTab) {
+  if (!r) return;
+  if (r.kind === 'tab') send('tab_search_pick', {id: r.item.id});
+  else if (r.kind === 'action') send('command_run', {value: r.item.action});
+  else send('command_open', {url: r.item.url, new_tab: !!newTab});
+}
+function icon(name) {
+  const svg = document.createElementNS('http://www.w3.org/2000/svg', 'svg'), use = document.createElementNS('http://www.w3.org/2000/svg', 'use');
+  svg.setAttribute('class', 'i'); svg.setAttribute('aria-hidden', 'true');
+  use.setAttribute('href', '#i-' + name);
+  svg.append(use);
+  return svg;
+}
+function picture(r) {
+  const fallback = {tab: 'globe', mark: 'star', history: 'clock'}[r.kind];
+  if (r.kind === 'action') return icon(r.item.icon);
+  // A private window loads no icons here, so this popup fetches nothing on its behalf.
+  if (data.private || !/^(https:|data:image\/)/.test(r.item.icon || '')) return icon(fallback);
+  const img = new Image();
+  img.alt = ''; img.width = img.height = 16;
+  img.onerror = () => img.replaceWith(icon(fallback));
+  img.src = r.item.icon;
+  return img;
+}
+function highlight(i) {
+  list.querySelector('[aria-selected=true]')?.setAttribute('aria-selected', 'false');
+  at = i;
+  const row = document.getElementById('opt-' + at);
+  if (!row) return q.removeAttribute('aria-activedescendant');
+  row.setAttribute('aria-selected', 'true');
+  q.setAttribute('aria-activedescendant', row.id);
+  row.scrollIntoView({block: 'nearest'});
+}
 function draw() {
   const needle = q.value.trim().toLowerCase();
-  const found = tabs.filter(t => (t.title + ' ' + t.url).toLowerCase().includes(needle));
-  at = Math.min(at, Math.max(found.length - 1, 0));
-  if (!found.length) { const p = document.createElement('p'); p.textContent = 'No open tab matches'; list.replaceChildren(p); return; }
-  list.replaceChildren(...found.map((t, i) => {
-    const b = document.createElement('button');
-    b.setAttribute('role', 'option');
-    b.setAttribute('aria-selected', String(i === at));
-    b.className = (i === at ? 'on ' : '') + (t.asleep ? 'asleep' : '');
-    const title = document.createElement('span'), url = document.createElement('span');
-    title.className = 't'; url.className = 'u';
-    title.textContent = t.title; // textContent: page titles must never become markup
-    url.textContent = (t.asleep ? 'Asleep, ' : '') + t.url;
-    b.append(title, url);
-    b.onclick = () => send('tab_search_pick', {id: t.id});
-    return b;
-  }));
-  list.children[at]?.scrollIntoView({block: 'nearest'});
+  const groups = sections(needle).filter(s => s[2].length);
+  found = [];
+  const nodes = groups.map(([label, kind, items], g) => {
+    const group = document.createElement('div'), head = document.createElement('div');
+    group.className = 'group';
+    group.setAttribute('role', 'group');
+    group.setAttribute('aria-labelledby', 'head-' + g);
+    head.className = 'head'; head.id = 'head-' + g; head.setAttribute('role', 'presentation');
+    head.textContent = label;
+    group.append(head);
+    for (const item of items) {
+      const r = {kind, item}, i = found.push(r) - 1;
+      const row = document.createElement('div'), text = document.createElement('span'), title = document.createElement('span'), sub = document.createElement('span'), hint = document.createElement('span');
+      row.id = 'opt-' + i;
+      row.setAttribute('role', 'option');
+      row.setAttribute('aria-selected', 'false');
+      row.className = 'row' + (item.asleep ? ' asleep' : '');
+      text.className = 'text'; title.className = 't'; sub.className = 'u'; hint.className = 'hint';
+      // textContent throughout: titles and addresses come from web pages and must never become markup.
+      title.textContent = kind === 'action' ? item.label : item.title || item.url;
+      sub.textContent = kind === 'action' ? item.keys : (item.asleep ? 'Asleep, ' : '') + (host(item.url) || item.url);
+      hint.textContent = {tab: 'Switch to tab', action: 'Run'}[kind] || 'Open';
+      hint.setAttribute('aria-hidden', 'true');
+      text.append(title);
+      if (sub.textContent) text.append(sub);
+      row.append(picture(r), text, hint);
+      row.onclick = e => run(r, e.ctrlKey || e.shiftKey);
+      group.append(row);
+    }
+    return group;
+  });
+  const tabs = data.tabs.length;
+  count.textContent = needle ? `${found.length} ${found.length === 1 ? 'result' : 'results'}` : `${tabs} ${tabs === 1 ? 'tab' : 'tabs'} open`;
+  if (!found.length) {
+    const box = document.createElement('div'), head = document.createElement('strong'), tip = document.createElement('span');
+    box.className = 'empty';
+    head.textContent = `Nothing matches “${q.value.trim()}”`; // textContent: the query is typed text
+    tip.textContent = 'Try a word from a page title, a web address or an action, such as Print.';
+    box.append(head, tip);
+    list.replaceChildren(box);
+    return highlight(0);
+  }
+  list.replaceChildren(...nodes);
+  highlight(Math.min(at, found.length - 1));
 }
 function render(state) {
   document.documentElement.classList.toggle('dark', state.theme === 'dark' || state.private || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
-  tabs = state.tabs;
+  data = {tabs: state.tabs || [], bookmarks: state.bookmarks || [], history: state.history || [], actions: state.actions || [], private: state.private};
   draw();
   q.focus();
 }
 q.oninput = () => { at = 0; draw(); };
+list.onmousedown = e => e.preventDefault(); // keep focus (and typing) in the search field
 addEventListener('keydown', e => {
   if (e.key === 'Escape') return send('tab_search_close');
-  const count = list.querySelectorAll('button').length;
-  if (e.key === 'ArrowDown' && count) { e.preventDefault(); at = (at + 1) % count; draw(); }
-  if (e.key === 'ArrowUp' && count) { e.preventDefault(); at = (at + count - 1) % count; draw(); }
-  if (e.key === 'Enter') list.querySelectorAll('button')[at]?.click();
+  const n = found.length;
+  if (e.key === 'ArrowDown' && n) { e.preventDefault(); highlight((at + 1) % n); }
+  if (e.key === 'ArrowUp' && n) { e.preventDefault(); highlight((at + n - 1) % n); }
+  // Home/End stay with the text caret while there is a query; on an empty field they jump through the list.
+  if ((e.key === 'Home' || e.key === 'End') && n && !q.value) { e.preventDefault(); highlight(e.key === 'Home' ? 0 : n - 1); }
+  // Ctrl+Enter or Shift+Enter opens a bookmark or history entry in a new tab.
+  if (e.key === 'Enter') { e.preventDefault(); run(found[at], e.ctrlKey || e.shiftKey); }
 });
 addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) send('tab_search_close'); }, 100));
 send('tab_search_ready');

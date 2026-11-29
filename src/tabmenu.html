@@ -2,19 +2,18 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle tab menu</title>
+<title>Meridian tab menu</title>
 <style>
-:root { --bar: #fff; --ink: #14212b; --hover: #d7e6ec; color-scheme: light; }
-:root.dark { --bar: #262b2f; --ink: #edf1f4; --hover: #3a4a52; color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
-body { padding: 8px 0; }
-button { display: block; width: 100%; height: 32px; padding: 0 16px; border: 0; background: none; color: inherit; font: inherit; text-align: left; }
-button:hover:enabled, button:focus { background: var(--hover); outline: none; }
-button:disabled { opacity: .55; }
+/* Height is set in main.rs: TAB_MENU_SIZE (8 rows × 32px + 16px padding) plus 32px per "Add to <group>" row. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
+body { padding: var(--ds-space-100) 0; }
+button { display: block; width: 100%; height: 32px; padding: 0 var(--ds-space-200); border: 0; background: var(--ds-color-background-neutral-subtle); text-align: left; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:enabled:hover, button:focus { background: var(--ds-color-background-neutral-subtle-hovered); }
+button:enabled:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+button:focus-visible { outline-offset: -2px; }
+button:disabled { color: var(--ds-color-text-disabled); }
 </style>
+<!--ICONS-->
 <div id="items" role="menu" aria-label="Tab menu"></div>
 <script>
 const send = (cmd, extra) => window.ipc.postMessage(JSON.stringify({cmd, ...extra}));
@@ -23,18 +22,19 @@ function render(state) {
   document.getElementById('items').replaceChildren(...[[state.pinned ? 'Unpin tab' : 'Pin tab', 'pin'], state.group ? ['Remove from group', 'group_leave'] : ['Add to new group', 'group_new', state.pinned], ...state.groups.filter(g => g.id !== state.group).slice(0, 4).map(g => ['Add to ' + (g.name || 'unnamed group'), 'group:' + g.id, state.pinned]), ['Move to new window', 'window', state.alone], ['Move to start', 'start', state.alone], ['Move to end', 'end', state.alone], ['Close tab', 'close'], ['Close other tabs', 'others', state.alone], [state.vertical ? 'Show tabs on top' : 'Show tabs on the side', 'side']].map(([label, value, off]) => {
     const b = document.createElement('button');
     b.setAttribute('role', 'menuitem');
-    b.textContent = label;
+    b.textContent = label; // group names are typed by the user: text only
+    b.title = label;
     b.disabled = !!off;
     b.onclick = () => send('tab_pick', {value});
     return b;
   }));
-  document.querySelector('button').focus();
+  document.querySelector('button:enabled').focus();
 }
 addEventListener('keydown', e => {
   if (e.key === 'Escape') return send('tab_menu_close');
   const all = [...document.querySelectorAll('button:enabled')], at = all.indexOf(document.activeElement);
-  if (e.key === 'ArrowDown') { e.preventDefault(); all[(at + 1) % all.length].focus(); }
-  if (e.key === 'ArrowUp') { e.preventDefault(); all[(at + all.length - 1) % all.length].focus(); }
+  const to = {ArrowDown: (at + 1) % all.length, ArrowUp: (at + all.length - 1) % all.length, Home: 0, End: all.length - 1}[e.key];
+  if (to !== undefined) { e.preventDefault(); all[to].focus(); }
 });
 addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) send('tab_menu_close'); }, 100));
 send('tab_menu_ready');

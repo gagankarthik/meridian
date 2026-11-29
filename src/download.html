@@ -2,50 +2,57 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle download</title>
+<title>Meridian download</title>
 <style>
-:root { --accent: #0b6e8f; --strip: color-mix(in srgb, var(--accent) 9%, #eef1f4); --page: color-mix(in srgb, var(--accent) 3%, #f6f8fa); --bar: #ffffff; --ink: #14212b; --hover: color-mix(in srgb, var(--accent) 18%, transparent); --line: color-mix(in srgb, var(--accent) 18%, #d5dade); --edge: color-mix(in srgb, var(--accent) 30%, #6d7478); --field: color-mix(in srgb, var(--accent) 6%, #f5f7f9); --muted: #46555f; --off: #6b7780; --track: #8a959c; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) min(l, .45) c h); --shadow: 0 1px 2px rgb(16 40 60 / .10), 0 6px 18px rgb(16 40 60 / .10); color-scheme: light; }
-:root.dark { --strip: color-mix(in srgb, var(--accent) 8%, #15191c); --page: color-mix(in srgb, var(--accent) 3%, #1a1e21); --bar: color-mix(in srgb, var(--accent) 9%, #262b2f); --ink: #edf1f4; --hover: color-mix(in srgb, var(--accent) 34%, transparent); --line: color-mix(in srgb, var(--accent) 20%, #3f464b); --edge: color-mix(in srgb, var(--accent) 20%, #8b949a); --field: color-mix(in srgb, var(--accent) 6%, #171b1e); --muted: #c3ccd2; --off: #a8b2b9; --track: #8b949a; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) max(l, .8) c h); --shadow: 0 1px 2px rgb(0 0 0 / .40), 0 8px 22px rgb(0 0 0 / .35); color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-svg.i { width: 18px; height: 18px; flex: none; fill: none; stroke: currentColor; stroke-width: 2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
-body { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: 12px; --good: #17693a; --bad: #b3261e; }
-:root.dark body { --good: #7fd6a0; --bad: #f2b8b5; }
-#top { display: flex; align-items: center; gap: 10px; min-width: 0; }
-#mark { display: grid; place-items: center; flex: none; width: 34px; height: 34px; border-radius: 50%; background: var(--hover); color: var(--tint); }
-body[data-state=done] #mark { background: color-mix(in srgb, var(--good) 16%, transparent); color: var(--good); }
-body[data-state=failed] #mark { background: color-mix(in srgb, var(--bad) 16%, transparent); color: var(--bad); }
-body[data-state=done] #state { color: var(--good); }
-body[data-state=failed] #state { color: var(--bad); font-weight: 600; }
+/* DOWNLOAD_BUBBLE in main.rs is 340x104: 12px padding, a 36px top row and 32px buttons fit it.
+   It stays until closed or used, because it always offers actions. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
+body { position: relative; display: flex; flex-direction: column; justify-content: space-between; padding: var(--ds-space-150); }
+#top { display: flex; align-items: center; gap: var(--ds-space-150); min-width: 0; }
+#mark { display: grid; place-items: center; flex: none; width: 32px; height: 32px; border-radius: var(--ds-radius-full); background: var(--ds-color-background-brand-subtlest); color: var(--ds-color-icon-brand); }
+body[data-state=done] #mark { background: var(--ds-color-background-success-subtlest); color: var(--ds-color-icon-success); }
+body[data-state=failed] #mark { background: var(--ds-color-background-danger-subtlest); color: var(--ds-color-icon-danger); }
+body[data-state=done] #state { color: var(--ds-color-text-success); }
+body[data-state=failed] #state { color: var(--ds-color-text-danger); font-weight: var(--ds-font-weight-medium); }
 #bar { position: absolute; left: 0; right: 0; bottom: 0; height: 3px; overflow: hidden; }
-#bar::after { content: ""; display: block; width: 35%; height: 100%; background: var(--tint); animation: moving 1.2s ease-in-out infinite alternate; }
+#bar::after { content: ""; display: block; width: 35%; height: 100%; background: var(--ds-color-background-brand-bold); animation: moving var(--ds-motion-duration-extra-long4) var(--ds-motion-easing-standard) infinite alternate; }
 body:not([data-state=downloading]) #bar { display: none; }
 @keyframes moving { from { transform: translateX(0); } to { transform: translateX(186%); } }
 @media (prefers-reduced-motion: reduce) { #bar::after { width: 100%; animation: none; } }
-#show { display: inline-flex; align-items: center; gap: 6px; }
-#show svg.i { width: 16px; height: 16px; }
+/* A known size shows how far along it is instead of the moving bar. */
+#bar.known { background: var(--ds-color-background-neutral); }
+#bar.known::after { width: var(--done); animation: none; transition: width var(--ds-motion-duration-short3) linear; }
+#bar.paused::after { background: var(--ds-color-background-neutral-bold); }
+:root.calm #bar::after { animation: none; transition: none; }
+:root.calm #bar:not(.known)::after { width: 100%; }
+@media (prefers-reduced-motion: reduce) { #bar.known::after { transition: none; } }
 #text { flex: 1; min-width: 0; }
-#file { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 14px; font-weight: 600; }
-#state { color: var(--muted); font-size: 12px; }
-#actions { display: flex; justify-content: flex-end; gap: 8px; }
-button { height: 28px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; font: inherit; }
-button:hover { background: var(--hover); }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 1px; }
-#x { display: grid; place-items: center; width: 28px; padding: 0; border: 0; border-radius: 50%; }
-#show:not([hidden]) { border-color: var(--fill); background: var(--fill); color: #fff; font-weight: 600; }
+#file { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font: var(--ds-font-heading-xsmall); }
+#state { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); }
+#actions { display: flex; justify-content: flex-end; gap: var(--ds-space-100); }
+button { display: inline-flex; align-items: center; gap: var(--ds-space-050); height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral); font-weight: var(--ds-font-weight-medium); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover { background: var(--ds-color-background-neutral-hovered); }
+button:active { background: var(--ds-color-background-neutral-pressed); }
+#x { justify-content: center; width: 28px; height: 28px; padding: 0; background: var(--ds-color-background-neutral-subtle); color: var(--ds-color-icon-subtle); }
+#x:hover { background: var(--ds-color-background-neutral-subtle-hovered); color: var(--ds-color-icon); }
+#x:active { background: var(--ds-color-background-neutral-subtle-pressed); }
+#show { background: var(--ds-color-background-brand-bold); color: var(--ds-color-text-inverse); }
+#show:hover { background: var(--ds-color-background-brand-bold-hovered); }
+#show:active { background: var(--ds-color-background-brand-bold-pressed); }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: no-preference) { body { animation: appear .12s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(-4px); } } }
+.sr { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); white-space: nowrap; }
+#detail { font-variant-numeric: tabular-nums; }
+@media (prefers-reduced-motion: no-preference) { body { animation: appear var(--ds-motion-duration-short3) var(--ds-motion-easing-standard-decelerate); } @keyframes appear { from { opacity: 0; transform: translateY(var(--ds-space-negative-050)); } } }
 </style>
 <!--ICONS-->
-<div id="top" role="status">
-  <span id="mark"></span>
-  <div id="text"><div id="file"></div><div id="state"></div></div>
+<div id="top">
+  <span id="mark" aria-hidden="true"></span>
+  <!-- Only the word is announced: the amounts change four times a second, and the bar carries the percent. -->
+  <div id="text" role="status"><div id="file"></div><div id="state"><span id="word"></span><span id="detail" aria-hidden="true"></span></div></div>
   <button id="x" aria-label="Close" title="Close"></button>
 </div>
-<div id="bar" aria-hidden="true"></div>
-<div id="actions"><button id="all">All downloads</button><button id="show">Show in folder</button></div>
+<div id="bar" role="progressbar" aria-label="Download progress" aria-valuemin="0" aria-valuemax="100"></div>
+<div id="actions"><button id="all">All downloads</button><button id="cancel">Cancel</button><button id="pause"></button><button id="show">Show in folder</button></div>
 <script>
 const send = (cmd, extra) => window.ipc.postMessage(JSON.stringify({cmd, ...extra}));
 const $ = id => document.getElementById(id);
@@ -60,28 +67,39 @@ const icon = name => {
 };
 $('x').append(icon('close'));
 $('show').prepend(icon('folder'));
-let timer = 0, path = '';
+let path = '', paused = false, shown = '';
+const words = {downloading: 'Downloading', done: 'Download finished', failed: 'Download failed', canceled: 'Download canceled'};
+// No timer: every state offers an action, so the note stays until closed or used (Atlassian's flag pattern).
 function render(state) {
   document.documentElement.classList.toggle('dark', state.theme === 'dark' || state.private || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
   document.documentElement.style.setProperty('--accent', state.accent);
-  const ok = state.state === 'done', going = state.state === 'downloading';
+  const ok = state.state === 'done', going = state.state === 'downloading', p = going ? state.progress : null;
   path = state.path;
+  paused = !!p?.paused;
   document.body.dataset.state = state.state;
-  $('mark').replaceChildren(icon(going ? 'download' : ok ? 'check' : 'warn'));
+  const mark = going ? 'download' : ok ? 'check' : state.state === 'canceled' ? 'x-circle' : 'warn';
+  if (mark !== shown) $('mark').replaceChildren(icon(shown = mark));
   $('file').textContent = state.file; // textContent: file names come from websites
   $('file').title = state.file;
-  $('state').textContent = going ? 'Downloading' : ok ? 'Download finished' : 'Download failed';
+  $('word').textContent = paused ? 'Paused' : words[state.state] || words.failed;
+  $('word').className = p ? 'sr' : ''; // the detail line shows it; the word stays for screen readers
+  $('detail').textContent = p ? p.text : '';
+  const known = p && p.percent != null;
+  $('bar').classList.toggle('known', !!known);
+  $('bar').classList.toggle('paused', paused);
+  $('bar').style.setProperty('--done', (known ? p.percent : 0) + '%');
+  if (known) $('bar').setAttribute('aria-valuenow', p.percent); else $('bar').removeAttribute('aria-valuenow');
   $('show').hidden = !ok;
-  clearTimeout(timer);
-  timer = setTimeout(close, 8000);
+  // Pause and Cancel only once this window is tracking the download.
+  $('pause').hidden = $('cancel').hidden = !p;
+  $('pause').replaceChildren(icon(paused ? 'play' : 'pause'), paused ? 'Resume' : 'Pause');
 }
 const close = () => send('download_close');
 $('x').onclick = close;
 $('show').onclick = () => { send('show_download', {value: path}); close(); };
 $('all').onclick = () => send('panel', {value: 'downloads'});
-// Stays while the pointer is on it, so it never vanishes under a click.
-addEventListener('mouseenter', () => clearTimeout(timer));
-addEventListener('mouseleave', () => { timer = setTimeout(close, 3000); });
+$('pause').onclick = () => send('download_control', {value: path, action: paused ? 'resume' : 'pause'});
+$('cancel').onclick = () => send('download_control', {value: path, action: 'cancel'});
 send('download_ready');
 </script>
 </html>

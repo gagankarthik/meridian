@@ -2,61 +2,84 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle shield</title>
+<title>Meridian shield</title>
 <style>
-:root { --accent: #0b6e8f; --strip: color-mix(in srgb, var(--accent) 9%, #eef1f4); --page: color-mix(in srgb, var(--accent) 3%, #f6f8fa); --bar: #ffffff; --ink: #14212b; --hover: color-mix(in srgb, var(--accent) 18%, transparent); --line: color-mix(in srgb, var(--accent) 18%, #d5dade); --edge: color-mix(in srgb, var(--accent) 30%, #6d7478); --field: color-mix(in srgb, var(--accent) 6%, #f5f7f9); --muted: #46555f; --off: #6b7780; --track: #8a959c; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) min(l, .45) c h); --shadow: 0 1px 2px rgb(16 40 60 / .10), 0 6px 18px rgb(16 40 60 / .10); color-scheme: light; }
-:root.dark { --strip: color-mix(in srgb, var(--accent) 8%, #15191c); --page: color-mix(in srgb, var(--accent) 3%, #1a1e21); --bar: color-mix(in srgb, var(--accent) 9%, #262b2f); --ink: #edf1f4; --hover: color-mix(in srgb, var(--accent) 34%, transparent); --line: color-mix(in srgb, var(--accent) 20%, #3f464b); --edge: color-mix(in srgb, var(--accent) 20%, #8b949a); --field: color-mix(in srgb, var(--accent) 6%, #171b1e); --muted: #c3ccd2; --off: #a8b2b9; --track: #8b949a; --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) max(l, .8) c h); --shadow: 0 1px 2px rgb(0 0 0 / .40), 0 8px 22px rgb(0 0 0 / .35); color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px "Segoe UI", sans-serif; user-select: none; }
+/* The window's height comes from #sheet's measured height (shield_size), so this layout may flow freely. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
+body { overflow-y: auto; } /* a short window cuts the popup's height, so the rest scrolls */
 #sheet { display: block; }
-section { padding: 16px; }
-section + section { border-top: 1px solid var(--line); }
-h1 { margin: 0; font-size: 14px; font-weight: 500; line-height: 20px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.sub { display: block; color: var(--muted); font-size: 12px; line-height: 16px; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
-.row { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
+section { padding: var(--ds-space-200); }
+section + section { border-top: var(--ds-border-width) solid var(--ds-color-border); }
+h1, h2 { margin: 0; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+h1 { font: var(--ds-font-heading-xsmall); }
+h2 { font: var(--ds-font-body); font-weight: var(--ds-font-weight-medium); }
+.sub { display: block; color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.status { display: flex; align-items: center; gap: var(--ds-space-075); margin-top: var(--ds-space-050); font: var(--ds-font-body-small); }
+.status.on { color: var(--ds-color-text-success); }
+.status.off { color: var(--ds-color-text-warning); }
+.tiles { display: grid; grid-template-columns: 1fr 1fr; gap: var(--ds-space-100); margin-top: var(--ds-space-150); }
+.tile .sub { white-space: normal; } /* the label wraps rather than being cut off; the page reports its height */
+.tile { min-width: 0; padding: var(--ds-space-100) var(--ds-space-150); border-radius: var(--ds-radius-large); background: var(--ds-elevation-surface-sunken); }
+.tiles:has(#month-tile[hidden]) { grid-template-columns: 1fr; }
+.value { display: block; font: var(--ds-font-metric-medium); font-variant-numeric: tabular-nums; }
+.row { display: flex; align-items: center; justify-content: space-between; gap: var(--ds-space-150); }
 .row > div, .row > label { flex: 1; min-width: 0; }
-button { flex: none; height: 32px; padding: 0 12px; border: 1px solid var(--edge); border-radius: 8px; background: var(--bar); color: inherit; font: inherit; }
-button:hover { background: var(--hover); }
-p { margin: 4px 0 0; color: var(--muted); font-size: 12px; line-height: 16px; }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-input { appearance: none; position: relative; flex: none; width: 36px; height: 20px; margin: 0; border: 1px solid var(--edge); border-radius: 10px; background: var(--bar); }
-input::before { content: ""; position: absolute; top: 3px; left: 3px; width: 12px; height: 12px; border-radius: 50%; background: var(--edge); }
-input:checked { border-color: var(--fill); background: var(--fill); }
-input:checked::before { background: #fff; transform: translateX(18px); }
-input { width: 40px; height: 22px; border: 0; border-radius: 11px; background: var(--edge); }
-input::before { width: 16px; height: 16px; background: #fff; }
+h2.label { margin-bottom: var(--ds-space-150); color: var(--ds-color-text-subtle); font: var(--ds-font-heading-xxsmall); }
+.item + .item { margin-top: var(--ds-space-200); }
+p { margin: var(--ds-space-050) 0 0; color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); }
+button { flex: none; height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral); font-weight: var(--ds-font-weight-medium); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover { background: var(--ds-color-background-neutral-hovered); }
+button:active { background: var(--ds-color-background-neutral-pressed); }
 [hidden] { display: none !important; }
-@media (prefers-reduced-motion: no-preference) { body { animation: appear .12s ease-out; } @keyframes appear { from { opacity: 0; transform: translateY(-4px); } } }
+@media (prefers-reduced-motion: no-preference) { body { animation: appear var(--ds-motion-duration-short3) var(--ds-motion-easing-standard-decelerate); } @keyframes appear { from { opacity: 0; transform: translateY(var(--ds-space-negative-050)); } } }
 </style>
+<!--ICONS-->
 <div id="sheet">
 <section id="head">
-  <h1 id="count"></h1>
-  <span class="sub" id="site"></span>
-  <span class="sub" id="month"></span>
-  <p>Riffle blocks ads, trackers, unwanted pop-ups and redirects before they load.</p>
+  <h1 id="site"></h1>
+  <div class="status" id="status" role="status"><svg class="i" aria-hidden="true"><use id="status-icon" href="#i-shield"></use></svg><span id="status-text"></span></div>
+  <div class="tiles">
+    <div class="tile"><span class="value" id="count"></span><span class="sub" id="count-label"></span></div>
+    <div class="tile" id="month-tile"><span class="value" id="month"></span><span class="sub" title="Counted only on this PC">Blocked this month</span></div>
+  </div>
+  <p>Meridian blocks ads, trackers, unwanted pop-ups and redirects before they load.</p>
 </section>
 <section id="redirect" hidden>
   <div class="row">
-    <div><h1>Pop-up or redirect stopped</h1><span class="sub" id="target"></span></div>
-    <button id="open">Open</button>
+    <div><h2>Pop-up or redirect stopped</h2><span class="sub" id="target"></span></div>
+    <button id="open">Open anyway</button>
   </div>
   <p>This page tried to send you to another site. Open it only if you expected it.</p>
 </section>
-<section>
-  <div class="row">
-    <label for="on">Block ads on this site</label>
-    <input id="on" type="checkbox">
+<section aria-labelledby="here-title">
+  <h2 class="label" id="here-title">This site</h2>
+  <div class="item">
+    <div class="row">
+      <div><span id="zoom-label">Zoom</span><span class="sub" id="zoom"></span></div>
+      <button id="zoom-reset" aria-describedby="zoom-label">Reset</button>
+    </div>
   </div>
-  <p>Turn this off if the site looks broken or won't play. The page reloads.</p>
-</section>
-<section>
-  <div class="row">
-    <label for="popups">Allow pop-ups and redirects</label>
-    <input id="popups" type="checkbox">
+  <div class="item">
+    <div class="row">
+      <label for="on">Block ads on this site</label>
+      <input id="on" type="checkbox" role="switch">
+    </div>
+    <p>Turn this off if the site looks broken or won't play. The page reloads.</p>
   </div>
-  <p>For sites you trust that need them, such as sign-in or payment windows.</p>
+  <div class="item">
+    <div class="row">
+      <label for="popups">Allow pop-ups and redirects</label>
+      <input id="popups" type="checkbox" role="switch">
+    </div>
+    <p>For sites you trust that need them, such as sign-in or payment windows.</p>
+  </div>
+  <div class="item" id="secure-item" hidden>
+    <div class="row">
+      <label for="secure">Use secure connection only</label>
+      <input id="secure" type="checkbox" role="switch">
+    </div>
+    <p>Turn this off only for a site that doesn't work over https. Others on your network could then see what you do there.</p>
+  </div>
 </section>
 </div>
 <script>
@@ -65,20 +88,33 @@ const $ = id => document.getElementById(id);
 function render(state) {
   const dark = state.theme === 'dark' || state.private || (state.theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches);
   document.documentElement.classList.toggle('dark', dark);
-  $('count').textContent = state.blocked === 1 ? '1 item blocked on this page' : state.blocked + ' items blocked on this page';
-  $('site').textContent = state.site;
-  $('month').textContent = state.month ? state.month.toLocaleString() + ' blocked this month, counted only on this PC' : '';
-  $('month').hidden = !state.month;
+  if (state.accent) document.documentElement.style.setProperty('--accent', state.accent);
+  $('site').textContent = state.site || 'This page';
+  $('site').title = state.site;
+  $('status').className = 'status ' + (state.on ? 'on' : 'off');
+  $('status-icon').setAttribute('href', state.on ? '#i-shield' : '#i-shield-off');
+  $('status-text').textContent = state.on ? 'Blocking ads and trackers' : 'Blocking is off for this site';
+  $('count').textContent = state.blocked.toLocaleString();
+  $('count-label').textContent = 'Blocked on this page';
+  $('month').textContent = (state.month || 0).toLocaleString();
+  $('month-tile').hidden = !state.month;
   $('redirect').hidden = !state.target;
   $('target').textContent = state.target; // textContent: this address comes from a web page
   $('target').title = state.target;
   $('on').checked = state.on;
   $('popups').checked = state.popups;
+  const zoom = state.zoom || 100;
+  $('zoom').textContent = zoom === 100 ? '100%, the default' : zoom + '%';
+  $('zoom-reset').hidden = zoom === 100;
+  $('secure-item').hidden = !state.https_only;
+  $('secure').checked = state.secure;
   send('shield_size', {value: $('sheet').offsetHeight});
 }
 $('open').onclick = () => send('shield_open');
 $('popups').onchange = () => send('shield_popups', {value: $('popups').checked});
 $('on').onchange = () => send('shield_site', {value: $('on').checked});
+$('secure').onchange = () => send('shield_secure', {value: $('secure').checked});
+$('zoom-reset').onclick = () => { $('on').focus(); send('shield_zoom'); }; // the button hides itself, so focus moves on first
 addEventListener('keydown', e => { if (e.key === 'Escape') send('shield_close'); });
 // Clicking anywhere else dismisses it. The delay rides out focus moving between this window and its page.
 addEventListener('blur', () => setTimeout(() => { if (!document.hasFocus()) send('shield_close'); }, 100));

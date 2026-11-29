@@ -17,6 +17,8 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          cp target/release/riffle-browser.exe RiffleSetup.exe
-          sha256sum RiffleSetup.exe > SHA256SUMS.txt
-          gh release create "$GITHUB_REF_NAME" RiffleSetup.exe SHA256SUMS.txt --generate-notes
+          cp target/release/meridian-browser.exe MeridianSetup.exe
+          # Riffle 0.5.0 and earlier update by downloading RiffleSetup.exe; this copy carries them over to Meridian.
+          cp MeridianSetup.exe RiffleSetup.exe
+          sha256sum MeridianSetup.exe RiffleSetup.exe > SHA256SUMS.txt
+          gh release create "$GITHUB_REF_NAME" MeridianSetup.exe RiffleSetup.exe SHA256SUMS.txt --generate-notes

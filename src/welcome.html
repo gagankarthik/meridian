@@ -2,72 +2,132 @@
 <html lang="en" data-theme="__THEME__">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:">
-<title>Welcome to Riffle</title>
+<title>Welcome to Meridian</title>
 <style>
-:root { --accent: __ACCENT__; --bg: color-mix(in srgb, var(--accent) 3%, #f6f8fa); --card: #fff; --ink: #14212b; --muted: #46555f; --line: color-mix(in srgb, var(--accent) 18%, #d5dade); --edge: color-mix(in srgb, var(--accent) 30%, #6d7478); --hover: color-mix(in srgb, var(--accent) 18%, transparent); --fill: oklch(from var(--accent) min(l, .5) c h); --tint: oklch(from var(--accent) min(l, .45) c h); color-scheme: light; }
-:root.dark { --bg: color-mix(in srgb, var(--accent) 3%, #1a1e21); --card: color-mix(in srgb, var(--accent) 9%, #262b2f); --ink: #edf1f4; --muted: #c3ccd2; --line: color-mix(in srgb, var(--accent) 20%, #3f464b); --edge: color-mix(in srgb, var(--accent) 20%, #8b949a); --hover: color-mix(in srgb, var(--accent) 34%, transparent); --tint: oklch(from var(--accent) max(l, .8) c h); color-scheme: dark; }
-:root { --bg: #fff; --card: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; }
-:root.dark { --bg: #202124; --card: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; }
-* { box-sizing: border-box; }
-html, body { margin: 0; background: var(--bg); color: var(--ink); font: 15px/1.5 "Segoe UI", sans-serif; }
-main { max-width: 860px; margin: 0 auto; padding: 56px 24px 72px; }
-header { display: flex; align-items: center; gap: 16px; }
-header svg { flex: none; width: 56px; height: 56px; }
-h1 { margin: 0; font-size: 34px; font-weight: 600; line-height: 1.15; }
-.version { margin: 2px 0 0; color: var(--muted); }
-.lead { margin: 20px 0 28px; font-size: 18px; }
-h2 { margin: 36px 0 12px; font-size: 18px; font-weight: 600; }
-.start { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px 24px; padding: 16px 20px; background: var(--card); border: 1px solid var(--line); border-radius: 12px; }
-.start + .start { margin-top: 8px; }
-.start strong { display: block; font-weight: 600; }
-.start span { color: var(--muted); font-size: 13px; }
-.actions { display: flex; flex-wrap: wrap; gap: 8px; }
-button { height: 36px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; font: 14px "Segoe UI", sans-serif; cursor: pointer; transition: background-color .12s ease-out; }
-button:hover { background: var(--hover); }
-button.primary { border-color: var(--fill); background: var(--fill); color: #fff; font-weight: 600; }
-button.primary:hover { background: #085770; }
-:focus-visible { outline: 2px solid var(--tint); outline-offset: 2px; }
-dl { display: grid; grid-template-columns: repeat(auto-fit, minmax(300px, 1fr)); gap: 0 32px; margin: 0; }
-dl div { padding: 12px 0; border-bottom: 1px solid var(--line); }
-dt { font-weight: 600; }
-dd { margin: 2px 0 0; color: var(--muted); font-size: 14px; }
-kbd { padding: 0 4px; border: 1px solid var(--edge); border-radius: 4px; font: 12px "Segoe UI", sans-serif; }
-.done { margin-top: 32px; }
-@media (prefers-reduced-motion: no-preference) { main { animation: in .25s ease-out; } @keyframes in { from { opacity: 0; transform: translateY(8px); } } }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+:root { --accent: __ACCENT__; }
+body { background: var(--ds-elevation-surface); }
+main { max-width: 1008px; margin: 0 auto; padding: var(--ds-space-800) var(--ds-space-500) var(--ds-space-1000); }
+
+/* Hero: logo, title and the one primary action, with decorative palette shapes on wide windows */
+.hero { position: relative; display: grid; grid-template-columns: minmax(0, 1fr) auto; align-items: center; gap: var(--ds-space-500); }
+.eyebrow { display: inline-block; margin: 0 0 var(--ds-space-200); padding: 0 var(--ds-space-050); border-radius: var(--ds-radius-small); background: var(--ds-color-background-neutral); color: var(--ds-color-text-subtle); font: var(--ds-font-heading-xxsmall); } /* Atlassian lozenge */
+h1 { margin: 0; font: var(--ds-font-heading-xxlarge); letter-spacing: -0.01em; }
+.lead { max-width: 56ch; margin: var(--ds-space-200) 0 var(--ds-space-400); color: var(--ds-color-text-subtle); font: var(--ds-font-body-large); }
+.art { position: relative; width: 248px; height: 216px; } /* decorative: the brand palette, carrying no meaning */
+.art span { position: absolute; display: block; }
+.art .a { left: 40px; top: 24px; width: 168px; height: 168px; border-radius: var(--ds-radius-xxlarge); background: var(--ds-color-illustration-blue); }
+.art .b { left: 0; top: 0; width: 88px; height: 88px; border-radius: var(--ds-radius-full); background: var(--ds-color-illustration-saffron); }
+.art .c { right: 0; bottom: 0; width: 72px; height: 72px; border-radius: var(--ds-radius-xlarge); background: var(--ds-color-illustration-purple); }
+.art .d { left: 16px; bottom: 24px; width: 40px; height: 40px; border-radius: var(--ds-radius-full); background: var(--ds-color-illustration-lime); }
+.art .tile { left: 72px; top: 52px; display: grid; place-items: center; width: 104px; height: 112px; border-radius: var(--ds-radius-xlarge); background: var(--ds-elevation-surface-raised); box-shadow: var(--ds-elevation-shadow-overlay); }
+.art .tile svg { width: 56px; height: 72px; }
+
+/* Buttons: Atlassian default (neutral) and primary (brand bold) */
+button { display: inline-flex; align-items: center; justify-content: center; gap: var(--ds-space-100); height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral); color: var(--ds-color-text); font-weight: var(--ds-font-weight-medium); white-space: nowrap; cursor: pointer; transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover { background: var(--ds-color-background-neutral-hovered); }
+button:active { background: var(--ds-color-background-neutral-pressed); }
+button.primary { height: var(--ds-size-control-field); padding: 0 var(--ds-space-250); background: var(--ds-color-background-brand-bold); color: var(--ds-color-text-inverse); }
+button.primary:hover { background: var(--ds-color-background-brand-bold-hovered); }
+button.primary:active { background: var(--ds-color-background-brand-bold-pressed); }
+
+/* Information section message (Atlassian pattern): icon, title, text */
+.notice { display: flex; gap: var(--ds-space-200); margin-top: var(--ds-space-600); padding: var(--ds-space-200); border-radius: var(--ds-radius-large); background: var(--ds-color-background-information-subtlest); }
+.notice svg.i { width: 24px; height: 24px; color: var(--ds-color-icon-information); }
+.notice strong { display: block; margin: var(--ds-space-025) 0 var(--ds-space-050); font: var(--ds-font-heading-small); }
+.notice p { margin: 0; color: var(--ds-color-text-subtle); }
+
+h2 { margin: var(--ds-space-600) 0 var(--ds-space-050); font: var(--ds-font-heading-medium); }
+.section-lead { margin: 0 0 var(--ds-space-300); color: var(--ds-color-text-subtle); }
+
+/* Setup cards: outlined containers (not raised: the card itself isn't clickable) */
+.setup { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap: var(--ds-space-200); }
+.card { display: flex; flex-direction: column; gap: var(--ds-space-200); padding: var(--ds-space-300); background: var(--ds-elevation-surface); border: var(--ds-border-width) solid var(--ds-color-border); border-radius: var(--ds-radius-xlarge); }
+.card h3 { margin: 0 0 var(--ds-space-050); font: var(--ds-font-heading-small); }
+.card p { margin: 0; color: var(--ds-color-text-subtle); }
+.card .actions { display: flex; flex-wrap: wrap; gap: var(--ds-space-100); margin-top: auto; }
+.tile-icon { display: grid; place-items: center; flex: none; width: 40px; height: 40px; border-radius: var(--ds-radius-large); }
+.tile-icon svg.i { width: 24px; height: 24px; }
+.blue { background: var(--ds-color-background-accent-blue-subtler); color: var(--ds-color-text-accent-blue); }
+.purple { background: var(--ds-color-background-accent-purple-subtler); color: var(--ds-color-text-accent-purple); }
+.yellow { background: var(--ds-color-background-accent-yellow-subtler); color: var(--ds-color-text-accent-yellow); }
+.lime { background: var(--ds-color-background-accent-lime-subtler); color: var(--ds-color-text-accent-lime); }
+.teal { background: var(--ds-color-background-accent-teal-subtler); color: var(--ds-color-text-accent-teal); }
+.magenta { background: var(--ds-color-background-accent-magenta-subtler); color: var(--ds-color-text-accent-magenta); }
+#note { min-height: 1.25rem; }
+
+/* What's new: icon tile, title and one line of help per feature */
+.features { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: var(--ds-space-400) var(--ds-space-300); margin: 0; padding: 0; list-style: none; }
+.features li { display: flex; gap: var(--ds-space-200); }
+.features h3 { margin: var(--ds-space-025) 0 var(--ds-space-050); font: var(--ds-font-heading-xsmall); }
+.features p { margin: 0; color: var(--ds-color-text-subtle); }
+kbd { display: inline-block; min-width: 1.5rem; padding: 0 var(--ds-space-050); border: var(--ds-border-width) solid var(--ds-color-border); border-bottom-width: var(--ds-border-width-selected); border-radius: var(--ds-radius-small); background: var(--ds-elevation-surface-sunken); color: var(--ds-color-text); font: var(--ds-font-body-small); text-align: center; }
+
+.finish { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--ds-space-200); margin-top: var(--ds-space-800); padding-top: var(--ds-space-300); border-top: var(--ds-border-width) solid var(--ds-color-border); color: var(--ds-color-text-subtle); }
+
+/* Responsive on the Atlassian grid: md 1024, sm 768, xs 480 */
+@media (max-width: 1023px) { main { padding-inline: var(--ds-space-300); } .features { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+@media (max-width: 767px) { main { padding: var(--ds-space-500) var(--ds-space-200) var(--ds-space-800); } .hero { grid-template-columns: 1fr; } .art { display: none; } }
+@media (max-width: 479px) { .features { grid-template-columns: 1fr; } .card { padding: var(--ds-space-200); } }
+
+/* Sections rise in one after another; Settings > Reduce animations and the Windows setting both turn it off. */
+@media (prefers-reduced-motion: no-preference) {
+  :root:not(.calm) .rise { animation: rise var(--ds-motion-duration-short4) var(--ds-motion-easing-standard-decelerate) both; animation-delay: calc(var(--i, 0) * 40ms); }
+  @keyframes rise { from { opacity: 0; transform: translateY(var(--ds-space-100)); } }
+}
 </style>
-<main>
-  <header>
-    <svg viewBox="0 0 32 32" aria-hidden="true"><circle cx="16" cy="16" r="15" fill="#0b6e8f"/><path d="M7 11q4.5-4.8 9 0t9 0M7 16q4.5-4.800 9 0t9 0M7 21q4.5-4.800 9 0t9 0" fill="none" stroke="#fff" stroke-width="2.2" stroke-linecap="round"/></svg>
-    <div><h1>Welcome to Riffle</h1><p class="version">Version __VERSION__</p></div>
-  </header>
-  <p class="lead">Private by default, with ads and trackers already blocked and idle tabs freeing their memory. Here's what's new, and two quick things to set up if you want them.</p>
-
-  <h2>Get set up</h2>
-  <div class="start">
-    <div><strong>Bring your bookmarks</strong><span id="note" role="status">Only bookmarks are copied, never passwords</span></div>
-    <div class="actions"><button data-do="chrome">From Chrome</button><button data-do="edge">From Edge</button></div>
-  </div>
-  <div class="start">
-    <div><strong>Open links in Riffle</strong><span>Windows asks you to confirm</span></div>
-    <div class="actions"><button data-do="default">Make default</button></div>
-  </div>
-
-  <h2>New in this version</h2>
-  <dl>
-    <div><dt>Tabs on the side</dt><dd>Right-click a tab and choose Show tabs on the side, for a list that fits long titles.</dd></div>
-    <div><dt>Tab groups</dt><dd>Right-click a tab and add it to a group. Name it, pick a colour, and click the name to collapse it.</dd></div>
-    <div><dt>Arrange your tabs</dt><dd>Drag to reorder, or drag a tab away from the strip to give it its own window. Right-click a tab for more.</dd></div>
-    <div><dt>Search tabs</dt><dd>Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> to find any open tab, even a sleeping one.</dd></div>
-    <div><dt>Reader mode</dt><dd>A book icon appears in the address bar on articles and shows just the text.</dd></div>
-    <div><dt>Float a video</dt><dd>Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> to pop a playing video out in its own small window.</dd></div>
-  </dl>
-
-  <div class="done"><button class="primary" data-do="close">Start browsing</button></div>
-</main>
+<!--ICONS-->
 <script>
 const root = document.documentElement, theme = root.dataset.theme;
 root.classList.toggle('dark', theme === 'dark' || (theme === 'system' && matchMedia('(prefers-color-scheme: dark)').matches));
+</script>
+<main>
+  <section class="hero rise" style="--i: 0" aria-labelledby="title">
+    <div>
+      <p class="eyebrow">Version __VERSION__</p>
+      <h1 id="title">Welcome to Meridian</h1>
+      <p class="lead">Ads and trackers are already blocked, idle tabs give their memory back, and nothing you do leaves your PC. Two quick things to set up, and what's new, are below.</p>
+      <button type="button" class="primary" data-do="close">Start browsing</button>
+    </div>
+    <div class="art" aria-hidden="true"><span class="b"></span><span class="a"></span><span class="c"></span><span class="d"></span><span class="tile"><svg viewBox="0 0 31 40"><use href="#logo"></use></svg></span></div>
+  </section>
+
+  <div class="notice rise" style="--i: 1" role="note">
+    <svg class="i" aria-hidden="true"><use href="#i-info"></use></svg>
+    <div><strong>Riffle is now Meridian</strong><p>Same browser, new name. If you used Riffle, your bookmarks, history, logins and settings are already here. If you pinned Riffle to the taskbar, pin Meridian there again, as Windows doesn't let apps re-pin themselves.</p></div>
+  </div>
+
+  <h2 class="rise" style="--i: 2">Get set up</h2>
+  <p class="section-lead rise" style="--i: 2">Both are optional, and you can do them later from Settings.</p>
+  <div class="setup rise" style="--i: 3">
+    <section class="card" aria-labelledby="import-title">
+      <span class="tile-icon blue" aria-hidden="true"><svg class="i"><use href="#i-star"></use></svg></span>
+      <div><h3 id="import-title">Bring your bookmarks</h3><p id="note" role="status">Only bookmarks are copied, never passwords.</p></div>
+      <div class="actions"><button type="button" data-do="chrome">Import from Chrome</button><button type="button" data-do="edge">Import from Edge</button></div>
+    </section>
+    <section class="card" aria-labelledby="default-title">
+      <span class="tile-icon purple" aria-hidden="true"><svg class="i"><use href="#i-globe"></use></svg></span>
+      <div><h3 id="default-title">Open links in Meridian</h3><p>Make Meridian your default browser. Windows asks you to confirm.</p></div>
+      <div class="actions"><button type="button" data-do="default">Make default</button></div>
+    </section>
+  </div>
+
+  <h2 class="rise" style="--i: 4">New in this version</h2>
+  <p class="section-lead rise" style="--i: 4">Right-click a tab to find most of these.</p>
+  <ul class="features rise" style="--i: 5">
+    <li><span class="tile-icon blue" aria-hidden="true"><svg class="i"><use href="#i-tabs"></use></svg></span><div><h3>Tabs on the side</h3><p>Choose Show tabs on the side for a list that fits long titles.</p></div></li>
+    <li><span class="tile-icon purple" aria-hidden="true"><svg class="i"><use href="#i-folder"></use></svg></span><div><h3>Tab groups</h3><p>Add tabs to a named, coloured group. Select its name to collapse it.</p></div></li>
+    <li><span class="tile-icon yellow" aria-hidden="true"><svg class="i"><use href="#i-grip"></use></svg></span><div><h3>Arrange your tabs</h3><p>Drag to reorder, or drag a tab off the strip to give it its own window.</p></div></li>
+    <li><span class="tile-icon lime" aria-hidden="true"><svg class="i"><use href="#i-search"></use></svg></span><div><h3>Search tabs</h3><p>Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>A</kbd> to find any open tab, even a sleeping one.</p></div></li>
+    <li><span class="tile-icon teal" aria-hidden="true"><svg class="i"><use href="#i-book"></use></svg></span><div><h3>Reader mode</h3><p>A book icon appears in the address bar on articles and shows just the text.</p></div></li>
+    <li><span class="tile-icon magenta" aria-hidden="true"><svg class="i"><use href="#i-pip"></use></svg></span><div><h3>Float a video</h3><p>Press <kbd>Ctrl</kbd> <kbd>Shift</kbd> <kbd>P</kbd> to pop a playing video out into its own window.</p></div></li>
+  </ul>
+
+  <div class="finish rise" style="--i: 6">
+    <span>You'll see this page again only when a new version adds something.</span>
+    <button type="button" class="primary" data-do="close">Start browsing</button>
+  </div>
+</main>
+<script>
 for (const b of document.querySelectorAll('[data-do]')) b.onclick = () => window.ipc.postMessage('welcome:' + b.dataset.do);
 function imported(text) { document.getElementById('note').textContent = text; }
 </script>

@@ -2,28 +2,25 @@
 <html lang="en">
 <meta charset="utf-8">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'">
-<title>Riffle slow page</title>
+<title>Meridian slow page</title>
 <style>
-:root { --bar: #fff; --ink: #14212b; --muted: #46555f; --hover: #e4edf1; --edge: #6d8791; --warn: #8a5300; --warn-bg: #fdf0d9; --fill: #0b6e8f; color-scheme: light; }
-:root.dark { --bar: #262b2f; --ink: #edf1f4; --muted: #c3ccd2; --hover: #3a4a52; --edge: #8b949a; --warn: #f5c66b; --warn-bg: #4a3a1c; color-scheme: dark; }
-:root { --strip: #f1f3f4; --page: #fff; --bar: #fff; --ink: #1f1f1f; --muted: #5f6368; --line: #dadce0; --edge: #80868b; --hover: #e8f0f4; --field: #f1f3f4; }
-:root.dark { --strip: #202124; --page: #202124; --bar: #292a2d; --ink: #e8eaed; --muted: #bdc1c6; --line: #3c4043; --edge: #9aa0a6; --hover: #3c4043; --field: #202124; }
-* { box-sizing: border-box; }
-html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bar); color: var(--ink); font: 13px/18px "Segoe UI", sans-serif; user-select: none; }
-body { display: grid; grid-template-columns: 20px minmax(0, 1fr); column-gap: 12px; align-content: space-between; padding: 14px 16px; }
-#mark { padding-top: 2px; color: var(--warn); }
-#mark svg { display: block; width: 20px; height: 20px; fill: none; stroke: currentColor; stroke-width: 1.5; stroke-linecap: round; stroke-linejoin: round; }
-strong { display: block; font-size: 14px; line-height: 20px; font-weight: 600; }
-span { color: var(--muted); }
-.actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: 8px; }
-button { height: 32px; padding: 0 14px; border: 1px solid var(--edge); border-radius: 8px; background: none; color: inherit; font: inherit; transition: background-color .12s ease-out; }
-button:hover { background: var(--hover); }
-button.main { border-color: var(--fill); background: var(--fill); color: #fff; font-weight: 600; }
-button.main:hover { background: #085770; }
-:focus-visible { outline: 2px solid currentColor; outline-offset: 2px; }
-@media (prefers-reduced-motion: reduce) { button { transition: none; } }
+/* SLOW_NOTE in main.rs is 380x120: 12px padding, a 20px title, two 16px lines and 32px buttons fit it. */
+html, body { height: 100%; overflow: hidden; background: var(--ds-elevation-surface-overlay); user-select: none; }
+body { display: grid; grid-template-columns: 16px minmax(0, 1fr); column-gap: var(--ds-space-150); align-content: space-between; padding: var(--ds-space-150) var(--ds-space-200); }
+#mark { display: flex; height: 20px; align-items: center; color: var(--ds-color-icon-warning); }
+strong { display: block; font: var(--ds-font-heading-xsmall); }
+span { display: block; color: var(--ds-color-text-subtle); font: var(--ds-font-body-small); }
+.actions { grid-column: 1 / -1; display: flex; justify-content: flex-end; gap: var(--ds-space-100); }
+button { height: var(--ds-size-control-default); padding: 0 var(--ds-space-150); border: 0; border-radius: var(--ds-radius-medium); background: var(--ds-color-background-neutral); font-weight: var(--ds-font-weight-medium); transition: background-color var(--ds-motion-duration-short3) var(--ds-motion-easing-standard); }
+button:hover { background: var(--ds-color-background-neutral-hovered); }
+button:active { background: var(--ds-color-background-neutral-pressed); }
+button.main { background: var(--ds-color-background-brand-bold); color: var(--ds-color-text-inverse); }
+button.main:hover { background: var(--ds-color-background-brand-bold-hovered); }
+button.main:active { background: var(--ds-color-background-brand-bold-pressed); }
+@media (prefers-reduced-motion: no-preference) { body { animation: appear var(--ds-motion-duration-short3) var(--ds-motion-easing-standard-decelerate); } @keyframes appear { from { opacity: 0; transform: translateY(var(--ds-space-negative-050)); } } }
 </style>
-<div id="mark" aria-hidden="true"><svg viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg></div>
+<!--ICONS-->
+<div id="mark" aria-hidden="true"><svg class="i"><use href="#i-clock"></use></svg></div>
 <div role="status"><strong>This page is taking a while</strong><span>Your connection may be slow, or the site may be busy.</span></div>
 <div class="actions"><button id="stop">Stop loading</button><button id="wait" class="main">Keep waiting</button></div>
 <script>
